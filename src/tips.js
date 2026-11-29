@@ -14,6 +14,8 @@ const TIPS = [
   // first sighting of each campaign spirit
   ...['moth', 'bloom', 'choir', 'bell'].map(k => ({ id: k, at: 0, modes: ['night'], mood: 'concerned', when: () => world.enemies.some(e => e.kind === k && e.spawn <= 0), html: () => copy.tips[k] })),
 ];
+// Every tip id, in order (tests and the bot mark them seen to keep runs uninterrupted).
+export const TIP_IDS = TIPS.map(t => t.id);
 let activeTip = null, tipShownAt = 0;
 // Returns true if a tip just froze the game, so the caller can stop this tick.
 export function checkTips() {

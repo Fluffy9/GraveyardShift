@@ -6,7 +6,7 @@ test('GHOST-01 ghosts behind the fountain: some slip round quickly, some stay pi
   const times = await page.evaluate(() => {
     const G = window.__GS, out = [];
     G.loadLevel('forgotten_gardens'); G.S.botInput = { x: 0, y: 0 };
-    ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id));
+    G.skipTips();
     for (let trial = 0; trial < 14; trial++) {
       G.clearEnemies(); G.S.hp = 99; G.S.invuln = 1e9; G.S.realm = 0; G.S.pos.set(0, 4.2);
       const e = G.addEnemy(0, -4.2, 0); let t = 0;

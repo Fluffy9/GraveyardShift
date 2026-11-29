@@ -286,7 +286,7 @@
       G.setNextSeed(params.seed >>> 0);
       if (opts.tier != null) G.setTier(opts.tier);
       G.startGame({ mode: 'night' });
-      ['intro', 'cross', 'wisp', 'moth', 'bloom', 'choir', 'bell'].forEach(k => S.notes.add(k));
+      G.skipTips('all');
       if (opts.levelId) G.loadLevel(opts.levelId);
       S.botInput = brain.input;
     }

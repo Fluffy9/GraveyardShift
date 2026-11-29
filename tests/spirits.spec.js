@@ -9,7 +9,7 @@ async function arena(page, level = 'old_churchyard') {
   await page.evaluate(lv => {
     const G = window.__GS;
     G.loadLevel(lv);
-    ['intro', 'cross', 'wisp', 'moth', 'bloom', 'choir', 'bell'].forEach(id => G.S.notes.add(id));
+    G.skipTips('all');
     G.S.spawnClock = 1e9; G.clearEnemies(); G.S.hp = 9; G.S.invuln = 0;
     G.director.phase = 'hold';
   }, level);
@@ -125,7 +125,7 @@ test('SPIRIT-07 first sighting of a new spirit shows its caretaker tip', async (
   await page.evaluate(() => {
     const G = window.__GS;
     G.loadLevel('old_churchyard');
-    ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id));
+    G.skipTips();
     G.S.spawnClock = 1e9; G.clearEnemies(); G.director.phase = 'hold';
     G.addEnemy(0, -5, 0, false, 'moth');
   });

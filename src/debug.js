@@ -7,6 +7,7 @@ import { TUNING } from './tuning.js';
 import { DASH_DISTANCE, ARENA_X, ARENA_Z } from './config.js';
 import { spawnEnemy, spawnProjectile, removeEnemy } from './entities.js';
 import { startGame, restartRun, finish, cross, dismissTip, setNextSeed } from './game.js';
+import { TIP_IDS } from './tips.js';
 import { campaign, chooseRelic, loadLevel, retryLevel, snapshot as campaignSnap } from './campaign.js';
 import { director } from './director.js';
 import { overtime } from './overtime.js';
@@ -40,6 +41,8 @@ export function installTestHooks({ stepManual, stepSim, frameStats }) {
     events: { history, on },
     // flow
     startGame, restartRun, finish, cross, dismissTip,
+    // mark tutorial tips as already seen: by default the orientation ones (intro, cross, wisp); 'all' adds the spirit sightings
+    skipTips: (which = ['intro', 'cross', 'wisp']) => (which === 'all' ? TIP_IDS : which).forEach(id => S.notes.add(id)),
     setTier, currentTier, TIERS,
     chooseRelic, loadLevel, retryLevel,
     progress: { loadBest, saveBest },
