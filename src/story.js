@@ -2,6 +2,7 @@
 // A scene freezes the game (state 'story') and then calls onDone, so it can sit between any two stage changes.
 //   playScene(id, onDone)  -> true if a scene is now showing, false if it was skipped (unknown id, story off, unattended run);
 //                             onDone always runs exactly once, immediately when the scene doesn't show.
+// A scene may be a "bark": a quick one-line aside that moves on by itself (compact box, no skip button) - the Warden's phase changes.
 // A scene is either a list of lines, or { clip, fadeIn, fadeOut, lines:[{at,to,mood,text}] }: with a clip the scene is a cutscene
 // (cutscene.js) and the lines are drawn over the video at their timestamps; when the clip is missing, off, or won't load, the same
 // lines play here as an ordinary textbox over the new stage.
@@ -15,10 +16,11 @@ import { playCutscene, cutsceneActive, prefetchCutscene } from './cutscene.js';
 import data from './story.json';
 
 const CPS = 42;                 // typewriter speed, characters per second
+const HOLD = 1.3;               // barks ("bark": true scenes) hold a finished line this long, then advance on their own
 const MIN_LINE_AGE = 0.18;      // a finished line can't be advanced for this long, so a mashed key can't skip a line unread
 const KEY = 'gs.story';
 
-let scene = null, id = '', idx = 0, shown = 0, age = 0, finish = null, off = false;
+let scene = null, id = '', idx = 0, shown = 0, age = 0, finish = null, off = false, bark = false;
 try { off = localStorage.getItem(KEY) === '0'; } catch { /* storage blocked: story stays on */ }
 
 hud.story.addEventListener('click', () => advanceStory());       // desktop mouse; touch is handled in input.js
@@ -33,15 +35,15 @@ const text = () => lineText(line());
 
 function renderLine() {
   shown = 0; age = 0;
-  hud.story.innerHTML = boxHTML(line());
+  hud.story.innerHTML = boxHTML(line(), { cine: bark });
   lineSfx(line());
-  hud.story.querySelector('.st-skip').addEventListener('click', e => { e.stopPropagation(); skipScene(); });
+  hud.story.querySelector('.st-skip')?.addEventListener('click', e => { e.stopPropagation(); skipScene(); });
 }
 const paint = () => paintBox(hud.story, line(), shown);
 
 function end() {
   const cb = finish, was = id;
-  scene = null; finish = null; id = '';
+  scene = null; finish = null; id = ''; bark = false;
   hud.story.classList.remove('show'); hud.story.innerHTML = ''; document.body.classList.remove('storying');
   if (S.state === 'story') S.state = 'playing';
   emitEvent('story_ended', { id: was });
@@ -51,8 +53,8 @@ function end() {
 // Warm the cache for a scene's clip (if it has one) while the player is busy, so it can start instantly.
 export const prefetchScene = sceneId => { const d = data.scenes[sceneId]; if (d && !Array.isArray(d)) prefetchCutscene(d.clip); };
 const asScene = def => Array.isArray(def) ? { lines: def } : def;
-function showBox(lines, sceneId, onDone) {
-  scene = lines; id = sceneId; idx = 0; finish = onDone ?? null;
+function showBox(lines, sceneId, onDone, isBark = false) {
+  scene = lines; bark = isBark; id = sceneId; idx = 0; finish = onDone ?? null;
   S.state = 'story';
   hud.story.classList.add('show'); document.body.classList.add('storying');
   renderLine(); paint();
@@ -62,8 +64,8 @@ export function playScene(sceneId, onDone) {
   const def = data.scenes[sceneId] && asScene(data.scenes[sceneId]), lines = def?.lines;
   // Unattended runs (bots, replays) skip scenes just like tutorial tips.
   if (!lines?.length || off || S.botInput || S.botAim || scene || cutsceneActive()) { onDone?.(); return false; }
-  if (def.clip && playCutscene(sceneId, def, played => { if (played) onDone?.(); else showBox(lines, sceneId, onDone); })) return true;
-  showBox(lines, sceneId, onDone);
+  if (def.clip && playCutscene(sceneId, def, played => { if (played) onDone?.(); else showBox(lines, sceneId, onDone, !!def.bark); })) return true;
+  showBox(lines, sceneId, onDone, !!def.bark);
   return true;
 }
 
@@ -78,6 +80,8 @@ export function tickStory(dt) {
       shown = next; paint();
       if (shown % 3 === 0 && speaker().avatar) Sfx.blip(shown % 6 === 0);
     }
+  } else if (bark && age >= n / (CPS * lineSpeed(line())) + (line().hold ?? HOLD)) {     // a bark moves on by itself
+    if (idx >= scene.length - 1) end(); else { idx++; renderLine(); age = 0; paint(); }
   }
 }
 

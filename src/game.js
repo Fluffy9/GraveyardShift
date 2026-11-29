@@ -6,7 +6,7 @@ import { rng, fx, seedRun } from './sim/rng.js';
 import { emitEvent, clearHistory } from './sim/events.js';
 import { clock } from './sim/clock.js';
 import { director, resetDirector, updateDirector, inIntermission } from './director.js';
-import { beginCampaign, endCampaign, onRoundsCleared, tick as tickCampaign, onBanish, onDamaged, bossHit, driveWard, motion, hasObstacles, retryLevel, campaign, cdMul, distMul, speedBonus } from './campaign.js';
+import { bossIntangible, gearHooks, popDecoy, beginCampaign, endCampaign, onRoundsCleared, tick as tickCampaign, onBanish, onDamaged, bossHit, driveWard, motion, hasObstacles, retryLevel, campaign, cdMul, distMul, speedBonus } from './campaign.js';
 import { planDash, travel, unstick, shotBlocked, pointAlong } from './stage.js';
 import { loadBest, saveBest } from './progress.js';
 import { showResults } from './results.js';
@@ -26,7 +26,6 @@ import { loot, hooks as lootHooks, resetLoot, dropFrom, soakHit, lureFor, hurtLu
 const _tmpA = new THREE.Vector2();
 const _tmpB = new THREE.Vector2();
 const _tmpC = new THREE.Vector2();
-const _origin = new THREE.Vector2();
 // loot.js needs walls and the HUD but must not import this file
 lootHooks.walk = (from, to, realm) => {
   if (motion()) return travel(from, to, realm).pos;
@@ -38,7 +37,8 @@ lootHooks.popup = popup; lootHooks.toast = toast;
 function sweep(a, b) {
   for (const e of [...world.enemies])
     if (e.realm === S.realm && !S.dashHit.has(e) && distToSeg(e.pos, a, b) < T.dash.hitRadius) { S.dashHit.add(e); if (e.shield > 0) breakShield(e); else banish(e); }
-  if (campaign.boss && campaign.boss.hp > 0 && distToSeg(_origin, a, b) < T.campaign.bossRadius) bossHit();
+  if (campaign.boss && campaign.boss.hp > 0 && distToSeg(campaign.boss.pos, a, b) < T.campaign.bossRadius) bossHit();
+  if (campaign.boss) for (const d of campaign.boss.decoys) if (!d.hit && distToSeg(d.pos, a, b) < T.campaign.bossRadius) popDecoy(d);
 }
 // Sweep only the pieces of a portal path crossed this step, never the straight line across the gap.
 function sweepPath(segs, u0, u1) {
@@ -209,6 +209,7 @@ function banish(e) {
   try { navigator.vibrate && navigator.vibrate(15); } catch (e) {}
   removeEnemy(e);
 }
+gearHooks.kill = e => { e.shield = 0; banish(e); };          // a falling gear crushes through a choir shield too
 function takeHit(source) {
   if (soakHit()) return;
   S.hp -= 1; S.combo = 0; S.invuln = T.player.hitInvuln; S.hurt = 1; S.shake = 0.45;
@@ -430,7 +431,7 @@ export function update(dt) {
     if (Math.abs(b.pos.x) > T.arena.x + 1 || Math.abs(b.pos.y) > T.arena.z + 1) b.life = 0;
     if (b.life <= 0) { scene.remove(b.node); world.projectiles = world.projectiles.filter(x => x !== b); }
   }
-  if (campaign.boss && campaign.boss.hp > 0 && S.realm === campaign.boss.realm && S.pos.distanceTo(_origin) < T.campaign.bossRadius && S.invuln <= 0 && S.dashRemaining <= 0) {
+  if (campaign.boss && campaign.boss.hp > 0 && S.realm === campaign.boss.realm && campaign.boss.mode !== 'run' && !bossIntangible(campaign.boss) && S.pos.distanceTo(campaign.boss.pos) < T.campaign.bossRadius && S.invuln <= 0 && S.dashRemaining <= 0) {
     takeHit({ kind: 'boss' }); if (S.state !== 'playing') return;
   }
   tickLoot(dt);

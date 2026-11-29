@@ -51,6 +51,23 @@ const BASE_DEF = Object.freeze({
     bossHp: 12,
     bossRadius: 1.35,
     bossScore: 250,
+    // Warden movement: a fixed clockwise patrol loop; every Nth attack he charges, sprints to the next corner (fixed order) and rings from there.
+    bossRoute: Object.freeze([[-4, -2], [0, -3.2], [4, -2], [4, 1.5], [0, 2.8], [-4, 1.5]]),
+    bossCorners: Object.freeze([[8.2, -5.0], [8.2, 5.8], [-8.2, 5.8], [-8.2, -5.0]]),
+    bossSpeed: Object.freeze([1.5, 1.8, 2.2]),          // patrol m/s by phase
+    bossCornerEvery: Object.freeze([4, 3, 2]),          // attacks between corner runs, by phase
+    bossCharge: 0.9, bossRunSpeed: 15, bossReturnSpeed: 6,
+    bossPerch: Object.freeze([2.8, 2.5, 2.2]),          // seconds at the corner, by phase
+    bossPerchRing: 0.5,                                 // corner ring fires this long after he lands
+    // phase 2 and 3: at a perch he also sweeps both lanterns round like a blade (aimed at you first), and in phase 3 he flips worlds
+    // on a timer (with a tell) and leaves two hollow copies at other corners that ring too but cannot be hurt
+    sweepSpeed: Object.freeze([0, 1.0, 1.4]), sweepLen: 14, sweepHalf: 0.6, sweepDelay: 0.85, sweepLife: 3.4, sweepAfter: 0.4,
+    // falling gears (Bell Tower): a gear drops where the floor is marked, hurts you in either world unless you dash through, and crushes any ghost under it
+    gear: Object.freeze({ radius: 1.35, fall: 1.0, linger: 0.8, every: Object.freeze([5, 3.4, 2.4]), awayEvery: 1.1, near: 0.65 }),
+    // a phase change ends with him flying through the camera and leaving: gears and ghosts fill the gap, then he climbs out of a floor portal (far from you)
+    bossFlyout: 0.8, bossAway: Object.freeze([0, 5, 6]), bossPortal: 1.3, bossEmerge: 0.9,
+    bossPortals: Object.freeze([[-5, -2], [5, -2], [0, -3.4], [0, 1.5], [-6, 2.5], [6, 2.5]]), awayGhosts: 3,
+    bossFlip: 5, bossFlipTell: 0.8, decoyPenalty: 1.6,
     unstick: 1.5,
   }),
   // multipliers set by the active difficulty tier (all 1 at the default tier)
