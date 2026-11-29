@@ -5,11 +5,15 @@ import { canvas, camera } from './render.js';
 import { S } from './state.js';
 import { copy, fmt, kbTc } from './copy.js';
 import { director, roundsTotal } from './director.js';
-import { hudLine } from './campaign.js';
 import { overtime } from './overtime.js';
 import { TUNING } from './tuning.js';
 import { avatarPos } from './avatars.js';
 import { loot, bagCount, ITEM_ORDER, useItem } from './loot.js';
+
+// The line under the clock in Night Shift comes from the campaign, which registers it here (the campaign already
+// imports this file, so importing it back would make a cycle).
+let hudLine = () => null;
+export const setHudLine = fn => { hudLine = fn; };
 
 const $ = id => document.getElementById(id);
 export const hud = { hearts: $('hearts'), clock: $('clock'), phase: $('phase'), bar: $('barfill'), lantern: $('lanternbox'),

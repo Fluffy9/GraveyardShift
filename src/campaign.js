@@ -12,7 +12,7 @@ import { scene } from './render.js';
 import { removeEnemy } from './entities.js';
 import { resetDirector } from './director.js';
 import { emitEvent } from './sim/events.js';
-import { setOverlay, updateHud } from './hud.js';
+import { setOverlay, updateHud, setHudLine } from './hud.js';
 import { copy } from './copy.js';
 import { LEVELS } from './levels/registry.js';
 import { setStage, stageLevel } from './stage.js';
@@ -189,6 +189,7 @@ export function onRoundsCleared() {
   return null;
 }
 
+setHudLine(hudLine);
 export function hudLine() {
   if (!campaign.on || S.mode !== 'night') return null;
   const lv = level();
