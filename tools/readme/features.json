@@ -12,7 +12,7 @@
         },
         {
           "title": "Overtime",
-          "body": "180 seconds in the Old Churchyard. The clock is the run.",
+          "body": "Endless. Courts shuffle in an order you cannot predict. The clock is the run.",
           "need": "mode:endless"
         },
         {
@@ -29,7 +29,8 @@
         { "title": "Move", "body": "WASD or the arrow keys. A touch stick on a coarse pointer.", "need": "always" },
         { "title": "Cross", "body": "Space, or a double tap. The dash is the attack.", "need": "always" },
         { "title": "Pause", "body": "P or Esc. On Night Shift, restart replays the court you are in.", "need": "always" },
-        { "title": "Retry", "body": "R on Night Shift reloads the current court from the snapshot taken on entry. On Overtime, R starts a new run.", "need": "mode:night" }
+        { "title": "Retry", "body": "R on Night Shift reloads the current court from the snapshot taken on entry. On Overtime, R starts a new run.", "need": "mode:night" },
+        { "title": "Bag", "body": "Tab opens the bag. Keys 1 to 5 use a found item from play.", "need": "always" }
       ]
     },
     {
@@ -62,11 +63,21 @@
       ]
     },
     {
+      "id": "bag",
+      "title": "Found items",
+      "items": [
+        { "title": "Decoy lanterns", "body": "Paper, Brass, and Spirit. Place a lure; ghosts chase it until it breaks.", "need": "always" },
+        { "title": "Spellbook Turret", "body": "Drops a short-lived turret that pulses knockback in a radius.", "need": "always" },
+        { "title": "Bellstone", "body": "One hard toll: wide knockback and stun, then it is spent.", "need": "always" },
+        { "title": "Pickups", "body": "Heart, Ward Bubble, Soul Draw, Stillwater, and Parcel. Collect in the matching realm.", "need": "always" }
+      ]
+    },
+    {
       "id": "spirits",
       "title": "Spirits",
       "items": [
         { "title": "Veiled Mourner", "body": "Slow, tanky chaser. The Last Ward.", "need": "spirit:mourner" },
-        { "title": "Lantern Moth", "body": "Fast, erratic flier. Joins the churchyard's last round.", "need": "spirit:moth" },
+        { "title": "Lantern Moth", "body": "Fast, erratic flier. Joins the churchyard from round three.", "need": "spirit:moth" },
         { "title": "Bell Imp", "body": "Rings out shockwave pulses. The Bell Tower.", "need": "spirit:bell" },
         { "title": "Gravedigger Shade", "body": "Leaves lingering pits. Hollow Grounds.", "need": "spirit:digger" },
         { "title": "Wickling", "body": "Leaves a short burning trail. The Old Churchyard.", "need": "spirit:wick" },
@@ -83,7 +94,8 @@
       "items": [
         { "title": "Title theme", "body": "The menu loop starts with the title.", "need": "always" },
         { "title": "Run score", "body": "The clean loop and the spirit reverb swap when you cross.", "need": "always" },
-        { "title": "Loading", "body": "Both loops preload while the loading screen is up.", "need": "always" }
+        { "title": "Boss score", "body": "The Bell Tower swaps to the boss clean and spirit loops.", "need": "level:bell_tower" },
+        { "title": "Loading", "body": "Run and boss beds preload while the loading screen is up.", "need": "always" }
       ]
     },
     {
@@ -98,19 +110,19 @@
   "levels": [
     {
       "id": "old_churchyard",
-      "objective": "Three authored rounds. Round three adds a lantern moth pair. Clear the court, pick a relic, and step into the exit."
+      "objective": "Five authored rounds. Lantern moths join from round three. Clear the court, pick a relic, and step into the exit."
     },
     {
       "id": "forgotten_gardens",
-      "objective": "East and west portals, and a north-south pair. The fountain is solid. Bloom wraiths root and fan shots."
+      "objective": "East and west portals, and a north-south pair. The fountain is solid. Five rounds. Bloom wraiths root and fan shots."
     },
     {
       "id": "catacombs",
-      "objective": "Realm walls. A living barrier stops the living world, a spirit barrier the other. Ossuary choir skulls take one dash before the body."
+      "objective": "Realm walls. A living barrier stops the living world, a spirit barrier the other. Five rounds. Ossuary choir skulls take one dash before the body."
     },
     {
       "id": "last_ward",
-      "objective": "Four ward pillars. Ghosts attack the nearest living pillar. Three waves, then 500 points for each pillar still standing."
+      "objective": "Four ward pillars. Ghosts attack the nearest living pillar. Five waves, then 500 points for each pillar still standing."
     },
     {
       "id": "hollow_grounds",
@@ -118,7 +130,7 @@
     },
     {
       "id": "bell_tower",
-      "objective": "The Hollow Warden has 12 health. A dash in its realm deals one and flips which world it can be hurt in. No relic after."
+      "objective": "The Hollow Warden has 12 health across three phases. Patrol, corner perch, lantern sweep, falling gears, and a fly-through on phase change. A dash in its realm deals one and flips which world it can be hurt in. No relic after."
     }
   ]
 }
