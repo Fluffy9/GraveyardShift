@@ -1,0 +1,152 @@
+{
+  "speakers": {
+    "caretaker": {
+      "name": "Caretaker",
+      "avatar": true
+    },
+    "narrator": {
+      "name": "",
+      "avatar": false
+    }
+  },
+  "scenes": {
+    "intro": {
+      "clip": "intro",
+      "fadeIn": 1.0,
+      "fadeOut": 1.0,
+      "lines": [
+        {
+          "at": 1.4,
+          "to": 4.8,
+          "mood": "neutral",
+          "text": "Eight minutes to nine. Early, for once."
+        },
+        {
+          "at": 5.0,
+          "to": 8.4,
+          "mood": "curious",
+          "text": "Both gate {pulse:lamps} are lit. Somebody is expecting me."
+        },
+        {
+          "at": 9.0,
+          "to": 12.8,
+          "mood": "nervous",
+          "text": "And the house is lit up too. {tremble:Nobody has lived there for years.}"
+        },
+        {
+          "at": 13.2,
+          "to": 17.2,
+          "mood": "determined",
+          "text": "{pulse:Lantern}, {pulse:hat}, {pulse:scarf}. Let's see what went wrong this time.",
+          "fx": "pop"
+        }
+      ]
+    },
+    "overtime": [
+      {
+        "mood": "sleepy",
+        "text": "The clock says it's over. The {ghost:ghosts} say otherwise."
+      },
+      {
+        "mood": "frustrated",
+        "text": "{hot:Overtime.} Unpaid, naturally.",
+        "fx": "shake"
+      }
+    ],
+    "after:old_churchyard": [
+      {
+        "mood": "relieved",
+        "text": "One court down. Nobody complained. Probably."
+      },
+      {
+        "who": "narrator",
+        "text": "Past the gate lie the Forgotten Gardens. Nobody has watered them in years. The roses have {wave:opinions}."
+      },
+      {
+        "mood": "nervous",
+        "text": "Why is it so {tremble:quiet} in here?"
+      }
+    ],
+    "after:forgotten_gardens": [
+      {
+        "mood": "thinking",
+        "text": "The path goes {wave:down}. Of course it does."
+      },
+      {
+        "mood": "anxious",
+        "text": "Dark, narrow, and the {ghost:echoes} keep answering me back."
+      },
+      {
+        "mood": "determined",
+        "text": "Stay close to the {pulse:lantern}."
+      }
+    ],
+    "after:catacombs": [
+      {
+        "who": "narrator",
+        "text": "Four {hot:pillars} hold the Last Ward shut.",
+        "fx": "flash"
+      },
+      {
+        "mood": "concerned",
+        "text": "If those fall, the {tremble:dead} walk straight into the village."
+      },
+      {
+        "mood": "serious",
+        "text": "So. Nobody touches the pillars.",
+        "fx": "pop"
+      }
+    ],
+    "after:last_ward": [
+      {
+        "mood": "relieved",
+        "text": "Still standing. {tremble:Barely.} I'm filing that under a win."
+      },
+      {
+        "mood": "puzzled",
+        "text": "The {ghost:souls} are loose out here, wandering. They just want somewhere to rest."
+      },
+      {
+        "mood": "curious",
+        "text": "There's a shrine in the middle. I can bring them there."
+      }
+    ],
+    "after:hollow_grounds": [
+      {
+        "who": "narrator",
+        "text": "Above the grounds stands the Bell Tower. It has not rung in {flicker:decades}.",
+        "fx": "rumble"
+      },
+      {
+        "mood": "scared",
+        "text": "Someone is up there. {shake:The Warden.}",
+        "fx": "shake"
+      },
+      {
+        "mood": "nervous",
+        "text": "He keeps the keys. Or {tremble:kept} them. I never got a straight answer."
+      },
+      {
+        "mood": "determined",
+        "text": "Last stop. Then I clock out.",
+        "fx": "pop"
+      }
+    ],
+    "ending": [
+      {
+        "mood": "relieved",
+        "text": "The bell is quiet. The graves are shut. Everyone is where they belong."
+      },
+      {
+        "mood": "sleepy",
+        "text": "Eight hours, give or take. I've earned a {wave:nap}.",
+        "speed": 0.7
+      },
+      {
+        "mood": "happy",
+        "text": "Same time tomorrow, then.",
+        "fx": "pop"
+      }
+    ]
+  }
+}

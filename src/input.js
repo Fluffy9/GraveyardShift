@@ -7,6 +7,8 @@ import { Sfx } from './sfx.js';
 import { hud, overlayAge } from './hud.js';
 import { cross, startGame, restartRun, pause, resume, togglePause, dismissTip } from './game.js';
 import { relicKey } from './campaign.js';
+import { storyKey, advanceStory, skipScene } from './story.js';
+import { cutsceneKey, skipCutscene } from './cutscene.js';
 import { openModeSelect, selectKey } from './modeselect.js';
 import { resultsKey } from './results.js';
 import { openBag, bagKey } from './inventory.js';
@@ -20,6 +22,8 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyM') { Sfx.toggleMute(); return; }
   if (/^(Shift|Control|Alt|Meta)/.test(e.code)) return;
   if (S.state === 'tutorial') { dismissTip(); return; }     // swallow the key so it can't also cross/move
+  if (S.state === 'cutscene') { cutsceneKey(); return; }
+  if (S.state === 'story') { storyKey(e.code); return; }
   keys.add(e.code);
   if (S.state === 'relic') { relicKey(e.code); return; }
   if (S.state === 'playing') {
@@ -80,6 +84,8 @@ function onTouchStart(e) {
   if ((S.state === 'won' || S.state === 'lost') && e.target.closest && e.target.closest('[data-res]')) return;  // results buttons too
   e.preventDefault();
   if (S.state === 'tutorial') { dismissTip(); return; }
+  if (S.state === 'cutscene') { skipCutscene(); return; }
+  if (S.state === 'story') { (e.target.closest && e.target.closest('.st-skip') ? skipScene : advanceStory)(); return; }   // touchstart is prevented, so SKIP is handled here
   if (S.state === 'paused') {
     // Touches on the pause menu are handled there; ignore the rest so we don't accidental-resume.
     if (e.target.closest && e.target.closest('#overlay.interactive, .menu-panel, #pausebtn')) return;

@@ -385,6 +385,57 @@
   #overlay.title .tiny { margin: 0; line-height: calc(var(--hs)*10px); }
   body.vert #overlay.title .ms-corner { display: none; }
   @media (max-height: 420px) { #overlay.title .howto .sub, .title-rule { display: none; } #overlay.title .flavor { margin-bottom: calc(var(--hs)*4px); } }
+  /* ---------- narrative breaks: bottom textbox with the Caretaker avatar (story.js) ---------- */
+  #story { display: none; position: absolute; left: 0; right: 0; bottom: calc(var(--hs)*10px); z-index: 5; justify-content: center; padding: 0 calc(var(--hs)*6px); pointer-events: none; }
+  #story.show { display: flex; pointer-events: auto; cursor: pointer; }
+  .story-box { display: flex; align-items: flex-start; gap: calc(var(--hs)*8px); width: min(100%, calc(var(--hs)*330px)); min-height: calc(var(--hs)*58px); padding: calc(var(--hs)*1px) calc(var(--hs)*3px) calc(var(--hs)*2px) 0; text-align: left; animation: story-in .18s ease-out; }
+  .story-box.no-face { padding-left: calc(var(--hs)*3px); }
+  .st-face { width: calc(var(--hs)*42px); height: calc(var(--hs)*42px); margin: calc(var(--hs)*1px) 0 calc(var(--hs)*1px) calc(var(--hs)*1px); border-radius: calc(var(--hs)*4px); box-shadow: 0 0 0 calc(var(--hs)*1px) #f2c9a4, 0 0 0 calc(var(--hs)*2px) #0e0816; background-size: 700% 500%; }
+  .st-body { display: flex; flex-direction: column; gap: calc(var(--hs)*3px); min-width: 0; flex: 1; }
+  .st-name { color: var(--amber); line-height: calc(var(--hs)*8px); }
+  .st-text { line-height: calc(var(--hs)*10px); min-height: calc(var(--hs)*30px); }
+  .st-hid { visibility: hidden; }
+  .st-prompt { align-self: flex-end; color: var(--amber); animation: blink 1.2s steps(1) infinite; }
+  .st-prompt[hidden] { display: none; }
+  .st-skip { position: absolute; top: calc(var(--hs)*-9px); right: calc(var(--hs)*2px); font-size: var(--f); color: #b49ab6; }
+  #cutscene { display: none; position: absolute; inset: 0; z-index: 6; background: #07050c; pointer-events: none; }
+  #cutscene.show { display: block; pointer-events: auto; cursor: pointer; }
+  #cutscene video { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; background: #07050c; }
+  body.cutscening .ingame { visibility: hidden; }
+  /* dialogue over a clip: above the video, compact, and click-through so any tap still skips the clip */
+  body.cutscening #story { z-index: 7; pointer-events: none; cursor: default; bottom: calc(var(--hs)*6px); }
+  .story-box.cine { min-height: calc(var(--hs)*44px); animation: none; }
+  .story-box.cine .st-face { width: calc(var(--hs)*32px); height: calc(var(--hs)*32px); }
+  .story-box.cine .st-text { min-height: calc(var(--hs)*20px); }
+  body.storying #score, body.storying #combo, body.storying #bl, body.storying #realm, body.storying #crossbtn { visibility: hidden; }   /* the box takes the bottom of the screen */
+  @keyframes story-in { from { transform: translateY(calc(var(--hs)*4px)); opacity: 0; } to { transform: none; opacity: 1; } }
+  body.vert #story { bottom: var(--f); }
+  /* ---------- dialogue effects (textbox.js): inline phrases {fx:text} and whole-line "fx" ---------- */
+  .st-vis .fxw { white-space: nowrap; }
+  .st-vis .fxw i { display: inline-block; font-style: normal; animation-duration: .5s; animation-iteration-count: infinite; animation-timing-function: steps(1); animation-delay: calc(var(--i)*-.071s); }
+  .fxw[data-fx=shake] i { animation-name: fx-shake; animation-duration: .24s; }
+  .fxw[data-fx=tremble] i { animation-name: fx-tremble; animation-duration: .3s; }
+  .fxw[data-fx=wave] i { animation-name: fx-wave; animation-duration: .8s; animation-delay: calc(var(--i)*-.1s); }
+  .fxw[data-fx=pulse] i { animation-name: fx-pulse; animation-duration: .7s; animation-delay: 0s; }
+  .fxw[data-fx=flicker] i { animation-name: fx-flicker; animation-duration: 1.3s; }
+  .fxw[data-fx=ghost] i { color: #b9c8ff; animation-name: fx-ghost; animation-duration: 2.4s; animation-timing-function: steps(2); animation-delay: calc(var(--i)*-.2s); }
+  .fxw[data-fx=hot] i { color: #ff7a4d; }
+  @keyframes fx-shake { 0% { transform: translate(calc(var(--hs)*-1px), 0); } 25% { transform: translate(calc(var(--hs)*1px), calc(var(--hs)*-1px)); } 50% { transform: translate(0, calc(var(--hs)*1px)); } 75% { transform: translate(calc(var(--hs)*1px), 0); } }
+  @keyframes fx-tremble { 0% { transform: none; } 50% { transform: translateY(calc(var(--hs)*1px)); } }
+  @keyframes fx-wave { 0%, 100% { transform: none; } 25% { transform: translateY(calc(var(--hs)*-2px)); } 75% { transform: translateY(calc(var(--hs)*1px)); } }
+  @keyframes fx-pulse { 0%, 100% { color: var(--amber); } 50% { color: #fff; } }
+  @keyframes fx-flicker { 0%, 100% { opacity: 1; } 8% { opacity: .25; } 14% { opacity: 1; } 55% { opacity: 1; } 60% { opacity: .35; } 64% { opacity: 1; } }
+  @keyframes fx-ghost { 0% { opacity: .9; transform: none; } 50% { opacity: .45; transform: translateY(calc(var(--hs)*-1px)); } }
+  .story-box.fx-pop { animation: fx-pop .3s steps(5) both; }
+  .story-box.fx-shake, .story-box.fx-rumble { animation: fx-jolt .5s steps(1) both; }
+  .story-box.fx-flash { animation: fx-flash .5s steps(1) both; }
+  @keyframes fx-pop { 0% { transform: scale(.9); } 60% { transform: scale(1.04); } 100% { transform: none; } }
+  @keyframes fx-jolt { 0% { transform: translate(calc(var(--hs)*-3px), 0); } 12% { transform: translate(calc(var(--hs)*3px), calc(var(--hs)*-2px)); } 24% { transform: translate(calc(var(--hs)*-2px), calc(var(--hs)*2px)); } 36% { transform: translate(calc(var(--hs)*2px), 0); } 48% { transform: translate(calc(var(--hs)*-1px), calc(var(--hs)*1px)); } 60%, 100% { transform: none; } }
+  @keyframes fx-flash { 0%, 40% { filter: brightness(1.9); } 20% { filter: brightness(1); } 100% { filter: none; } }
+  #cutscene video.rumble { animation: fx-jolt .7s steps(1); }
+  @media (prefers-reduced-motion: reduce) { .st-vis .fxw i, .story-box, #cutscene video.rumble { animation: none !important; } }
+  body.vert .st-face { width: calc(var(--hs)*32px); height: calc(var(--hs)*32px); }
+  @media (max-height: 360px) { .st-face { width: calc(var(--hs)*30px); height: calc(var(--hs)*30px); } .story-box { min-height: calc(var(--hs)*40px); } .st-text { min-height: calc(var(--hs)*20px); } }
   /*__HUDCSS__*/
 </style>
 </head>
@@ -409,6 +460,8 @@
     </div>
     <div id="realm" class="px-panel ingame"><span class="spr-tag_living"></span></div>
     <div id="note"></div>
+    <div id="story"></div>
+    <div id="cutscene"><video muted playsinline preload="none"></video></div>
     <div id="crossbtn" class="ingame"><div class="ring px-panel"><span class="spr-icon_lantern"></span></div>TAP x2</div>
     <div id="overlay"></div>
     <div id="loading">LOADING</div>

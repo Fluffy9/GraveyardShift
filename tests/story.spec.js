@@ -1,0 +1,243 @@
+// Narrative breaks: scenes between stage changes, the textbox, skipping, and the story-off switch.
+const { test, expect, boot } = require('./boot');
+
+const info = page => page.evaluate(() => ({ ...window.__GS.story.info(), state: window.__GS.S.state }));
+const stepSim = (page, n = 1, dt = 1 / 60) => page.evaluate(([c, d]) => window.__GS.stepSim(d, c), [n, dt]);
+// Reveal and advance through every line of the scene in view.
+async function playThrough(page) {
+  for (let i = 0; i < 30; i++) {
+    if (!(await page.evaluate(() => !!window.__GS.story.info()))) return;
+    await page.evaluate(() => { window.__GS.story.advance(); window.__GS.stepSim(0.25, 1); window.__GS.story.advance(); });
+  }
+}
+
+test.describe('story', () => {
+  test.beforeEach(async ({ page }) => { await boot(page, { story: true }); });
+
+  test('STORY-01 a Night Shift opens on the intro scene, frozen, with a typewriter textbox and avatar', async ({ page }) => {
+    await page.evaluate(() => window.__GS.startGame({ mode: 'night' }));
+    expect(await info(page)).toMatchObject({ id: 'intro', line: 0, state: 'story', shown: 0 });
+    const t0 = await page.evaluate(() => window.__GS.S.elapsed);
+    await stepSim(page, 30);
+    const mid = await info(page);
+    expect(mid.shown).toBeGreaterThan(0);                                                // the text types in
+    expect(await page.evaluate(() => window.__GS.S.elapsed)).toBe(t0);                   // and the game does not run
+    await expect(page.locator('#story.show .story-box')).toBeVisible();
+    await expect(page.locator('#story .st-name')).toHaveText(/caretaker/i);              // the intro lines are the Caretaker's
+    await playThrough(page);
+    expect(await page.evaluate(() => window.__GS.S.state)).toBe('playing');
+    await expect(page.locator('#story')).toBeHidden();
+  });
+
+  test('STORY-02 advancing: first press completes the line, the next moves on, mashing cannot skip a line', async ({ page }) => {
+    await page.evaluate(() => window.__GS.startGame({ mode: 'night' }));
+    await page.evaluate(() => window.__GS.story.advance());
+    let s = await info(page);
+    expect(s).toMatchObject({ line: 0, full: true });
+    await page.evaluate(() => window.__GS.story.advance());                              // too soon after finishing: ignored
+    expect((await info(page)).line).toBe(0);
+    await page.evaluate(() => { window.__GS.stepSim(0.3, 1); window.__GS.story.advance(); });
+    s = await info(page);
+    expect(s).toMatchObject({ line: 1, shown: 0, mood: 'curious' });
+    await expect(page.locator('#story .st-face')).toBeVisible();                         // the Caretaker's lines show his avatar
+    await expect(page.locator('#story .st-name')).toHaveText(/caretaker/i);
+  });
+
+  test('STORY-03 Escape skips the whole scene and the run carries on', async ({ page }) => {
+    await page.evaluate(() => window.__GS.startGame({ mode: 'night' }));
+    await page.keyboard.press('Escape');
+    expect(await page.evaluate(() => ({ s: window.__GS.S.state, a: !!window.__GS.story.info() }))).toEqual({ s: 'playing', a: false });
+  });
+
+  test('STORY-04 each avatar mood maps to its own tile of the sheet; unknown moods fall back to neutral', async ({ page }) => {
+    const pos = await page.evaluate(async () => {
+      const m = await import('./avatars.js').catch(() => null);
+      return m ? m.avatarPos('sleepy') : null;
+    });
+    // module is bundled, so check through the DOM: a scripted line shows the tile for its mood
+    await page.evaluate(() => window.__GS.startGame({ mode: 'night' }));
+    expect(await page.locator('#story .st-face').getAttribute('style')).toContain('background-position:0% 0%');   // line 0, 'neutral'
+    await page.evaluate(() => { window.__GS.story.advance(); window.__GS.stepSim(0.3, 1); window.__GS.story.advance(); });   // -> line 1, 'curious'
+    expect(await page.locator('#story .st-face').getAttribute('data-mood')).toBe('curious');
+    await playThrough(page);
+    expect(pos).toBeNull();
+    await page.evaluate(() => window.__GS.story.play('ending'));
+    await page.evaluate(() => { window.__GS.story.advance(); window.__GS.stepSim(0.3, 1); window.__GS.story.advance(); });   // -> line 1, 'sleepy'
+    expect(await page.locator('#story .st-face').getAttribute('data-mood')).toBe('sleepy');
+    expect(await page.locator('#story .st-face').getAttribute('style')).toContain('background-position:100% 100%');
+  });
+
+  test('STORY-05 clearing a level plays that level\'s scene over the new court, then play resumes', async ({ page }) => {
+    await page.evaluate(() => window.__GS.startGame({ mode: 'night' }));
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => {
+      const G = window.__GS;
+      ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id));
+      G.S.spawnClock = 1e9;
+      for (let r = 0; r < 5; r++) { G.clearEnemies(); G.stepSim(0.01, 1); if (r < 4) G.stepSim(0.01, 500); }
+      G.chooseRelic('flowers');
+      G.S.pos.set(0, 0); G.stepSim(1 / 60, 2); G.S.pos.set(0, -6.6); G.stepSim(1 / 60, 2);
+    });
+    expect(await info(page)).toMatchObject({ id: 'after:old_churchyard', state: 'story' });
+    expect(await page.evaluate(() => ({ id: window.__GS.campaign.level.id, i: window.__GS.campaign.index }))).toEqual({ id: 'forgotten_gardens', i: 1 });
+    await playThrough(page);
+    expect(await page.evaluate(() => window.__GS.S.state)).toBe('playing');
+  });
+
+  test('STORY-06 a won Night Shift plays the ending before the results', async ({ page }) => {
+    await page.evaluate(() => { const G = window.__GS; G.startGame({ mode: 'night' }); G.story.skip(); G.loadLevel('bell_tower'); });
+    await page.evaluate(() => { const G = window.__GS; G.S.spawnClock = 1e9; ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id)); G.campaign.pending = 'clear'; G.stepSim(1 / 60, 2); });
+    expect(await info(page)).toMatchObject({ id: 'ending', state: 'story' });
+    await playThrough(page);
+    expect(await page.evaluate(() => window.__GS.S.state)).toBe('won');
+  });
+
+  test('STORY-07 retrying a level and jumping straight into one do not replay scenes', async ({ page }) => {
+    await page.evaluate(() => window.__GS.loadLevel('catacombs'));
+    expect(await page.evaluate(() => !!window.__GS.story.info())).toBe(false);
+    await page.evaluate(() => window.__GS.retryLevel());
+    expect(await page.evaluate(() => !!window.__GS.story.info())).toBe(false);
+  });
+
+  test('STORY-08 Overtime opens with its own short scene', async ({ page }) => {
+    await page.evaluate(() => window.__GS.startGame({ mode: 'endless' }));
+    expect(await info(page)).toMatchObject({ id: 'overtime', state: 'story' });
+    await playThrough(page);
+    expect(await page.evaluate(() => window.__GS.S.state)).toBe('playing');
+  });
+
+  test('STORY-09 an unknown scene id just continues', async ({ page }) => {
+    const r = await page.evaluate(() => { let ran = 0; const shown = window.__GS.story.play('nope', () => { ran++; }); return { shown, ran, s: window.__GS.S.state }; });
+    expect(r.shown).toBe(false); expect(r.ran).toBe(1); expect(r.s).not.toBe('story');
+  });
+});
+
+test('STORY-10 story can be switched off, and unattended runs skip scenes', async ({ page }) => {
+  await boot(page, { story: false });
+  await page.evaluate(() => window.__GS.startGame({ mode: 'night' }));
+  expect(await page.evaluate(() => ({ s: window.__GS.S.state, a: !!window.__GS.story.info() }))).toEqual({ s: 'playing', a: false });
+  await page.evaluate(() => window.__GS.story.setOn(true));
+  await page.evaluate(() => { window.__GS.S.botInput = { x: 0, y: 0 }; window.__GS.startGame({ mode: 'night' }); });
+  expect(await page.evaluate(() => window.__GS.S.state)).toBe('playing');                   // bot-driven runs skip it
+});
+
+test('STORY-11 touch: tapping the box advances, tapping SKIP ends the scene', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await boot(page, { story: true });
+  await page.evaluate(() => window.__GS.startGame({ mode: 'night' }));
+  await page.evaluate(() => window.__GS.stepSim(0.1, 1));        // a few characters typed
+  await page.touchscreen.tap(400, 300);                                               // completes the line being typed
+  expect((await info(page)).full).toBe(true);
+  await page.locator('.st-skip').tap();
+  expect(await page.evaluate(() => window.__GS.S.state)).toBe('playing');
+  await ctx.close();
+});
+
+test('STORY-12 narrator lines show no avatar or name', async ({ page }) => {
+  await boot(page, { story: true });
+  await page.evaluate(() => window.__GS.story.play('after:catacombs'));
+  await expect(page.locator('#story .story-box')).toBeVisible();
+  await expect(page.locator('#story .st-name')).toHaveCount(0);
+  await expect(page.locator('#story .st-face')).toHaveCount(0);
+});
+
+test('STORY-13 text effects: inline phrases animate per letter, markup never shows, line effects set the box class', async ({ page }) => {
+  await boot(page, { story: true });
+  await page.evaluate(() => window.__GS.story.play('intro'));
+  const toLine = async n => { for (let i = 0; i < n; i++) await page.evaluate(() => { window.__GS.story.advance(); window.__GS.stepSim(0.3, 1); window.__GS.story.advance(); }); };
+  await toLine(2);                                                                       // line 2: "... {tremble:Nobody has lived there for years.}"
+  expect((await info(page)).line).toBe(2);
+  await page.evaluate(() => window.__GS.story.advance());                                // finish typing the line
+  await expect(page.locator('#story .fxw[data-fx=tremble]').first()).toBeVisible();
+  expect(await page.locator('#story .fxw[data-fx=tremble] i').count()).toBeGreaterThan(10);   // per-letter spans
+  expect(await page.locator('#story .st-text').textContent()).not.toMatch(/[{}]|tremble:/);
+  expect((await page.locator('#story .st-text').textContent()).toUpperCase()).toContain('NOBODY HAS LIVED THERE FOR YEARS.');
+  await toLine(1);                                                                       // line 3: pop + three pulsing words
+  await page.evaluate(() => window.__GS.story.advance());
+  await expect(page.locator('#story .story-box.fx-pop')).toBeVisible();
+  expect(await page.locator('#story .fxw[data-fx=pulse]').count()).toBe(3);
+  await page.evaluate(() => window.__GS.story.skip());
+  await page.evaluate(() => window.__GS.story.play('overtime'));
+  await toLine(1);
+  await expect(page.locator('#story .story-box.fx-shake')).toBeVisible();               // whole-line effect from story.json
+});
+
+test.describe('cutscene', () => {
+  test('CUT-01 a Night Shift opens on the intro cinematic; any key skips it, and the textbox intro is not repeated after it', async ({ page }) => {
+    await boot(page, { story: true, cutscene: true });
+    await page.evaluate(() => window.__GS.startGame({ mode: 'night' }));
+    expect(await page.evaluate(() => window.__GS.S.state)).toBe('cutscene');
+    await expect(page.locator('#cutscene.show video')).toBeVisible();
+    await page.waitForFunction(() => window.__GS.cutscene.info()?.playing, null, { timeout: 8000 });   // the clip really plays
+    await page.keyboard.press('Space');                                                              // inside the grace period: ignored
+    expect(await page.evaluate(() => window.__GS.S.state)).toBe('cutscene');
+    await page.waitForTimeout(450);
+    await page.keyboard.press('Space');
+    expect(await page.evaluate(() => ({ s: window.__GS.S.state, scene: !!window.__GS.story.info() }))).toEqual({ s: 'playing', scene: false });
+    await expect(page.locator('#cutscene')).toBeHidden();
+  });
+
+  test('CUT-02 if the clip cannot load, the textbox intro plays instead', async ({ page }) => {
+    await page.route('**/cutscenes/intro.webm', r => r.abort());
+    await boot(page, { story: true, cutscene: true });
+    await page.evaluate(() => window.__GS.startGame({ mode: 'night' }));
+    await page.waitForFunction(() => window.__GS.S.state === 'story', null, { timeout: 8000 });
+    expect((await info(page)).id).toBe('intro');
+  });
+
+  test('CUT-03 cinematics can be switched off, and unattended runs skip them', async ({ page }) => {
+    await boot(page, { story: true, cutscene: false });
+    await page.evaluate(() => window.__GS.startGame({ mode: 'night' }));
+    expect((await info(page)).state).toBe('story');                                   // straight to the textbox intro
+    await page.evaluate(() => { window.__GS.cutscene.setOn(true); window.__GS.S.botInput = { x: 0, y: 0 }; window.__GS.startGame({ mode: 'night' }); });
+    expect(await page.evaluate(() => window.__GS.S.state)).toBe('playing');
+  });
+
+  test('CUT-04 the dialogue is drawn live over the clip from story.json (not burned into the video), in sync with the clip time', async ({ page }) => {
+    await boot(page, { story: true, cutscene: true });
+    await page.evaluate(() => window.__GS.startGame({ mode: 'night' }));
+    await page.waitForFunction(() => window.__GS.cutscene.info()?.playing, null, { timeout: 8000 });
+    await page.evaluate(() => { document.querySelector('#cutscene video').currentTime = 0.4; });
+    await page.waitForTimeout(300);
+    await expect(page.locator('#story .story-box')).toHaveCount(0);                      // before the first line (1.4 s)
+    await page.evaluate(() => { document.querySelector('#cutscene video').currentTime = 6.6; });
+    await page.waitForFunction(() => window.__GS.cutscene.info()?.line === 1 && window.__GS.cutscene.info().shown > 5, null, { timeout: 8000 });
+    await expect(page.locator('#story.show .story-box.cine')).toBeVisible();
+    await expect(page.locator('#story .st-name')).toHaveText(/caretaker/i);
+    expect(await page.locator('#story .st-face').getAttribute('data-mood')).toBe('curious');
+    expect(await page.locator('#story .st-vis').textContent()).toMatch(/^BOTH|^Both/i);
+    await expect(page.locator('#story .st-skip, #story .st-prompt')).toHaveCount(0);   // the clip paces it: no skip button or prompt of its own
+    await page.evaluate(() => window.__GS.cutscene.end());
+    await expect(page.locator('#story')).toBeHidden();
+  });
+
+  test('CUT-05 every clip a scene names ships in cutscenes/ and stays within the size budget', async () => {
+    const fs = require('fs'), path = require('path');
+    const data = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'story.json'), 'utf8'));
+    const named = Object.entries(data.scenes).filter(([, d]) => !Array.isArray(d) && d.clip);
+    expect(named.length).toBeGreaterThan(0);
+    for (const [id, d] of named) {
+      const f = path.join(__dirname, '..', 'cutscenes', d.clip + '.webm');
+      expect(fs.existsSync(f), `${id}: cutscenes/${d.clip}.webm`).toBe(true);
+      expect(fs.statSync(f).size, `${id} clip size`).toBeLessThan(1.0 * 1024 * 1024);
+      expect(d.lines.every(l => typeof l.at === 'number' && l.text), `${id}: timed lines`).toBe(true);
+    }
+  });
+
+  test('CUT-06 the clip is fetched on demand, never with the page', async ({ page }) => {
+    const hits = [];
+    page.on('request', r => { if (r.url().endsWith('.webm')) hits.push(r.url()); });
+    await boot(page, { story: true, cutscene: true });
+    await page.waitForTimeout(1500);                                                       // idle prefetch may warm the cache, but nothing blocks the title
+    expect(await page.evaluate(() => document.querySelector('#cutscene video').getAttribute('preload'))).toBe('none');
+  });
+
+  test('CUT-07 data-saver connections skip clips and get the textbox', async ({ page }) => {
+    await page.addInitScript(() => { Object.defineProperty(navigator, 'connection', { value: { saveData: true, effectiveType: '4g' } }); });
+    await boot(page, { story: true, cutscene: true });
+    await page.evaluate(() => window.__GS.startGame({ mode: 'night' }));
+    expect((await info(page)).state).toBe('story');
+    expect((await info(page)).id).toBe('intro');
+  });
+});

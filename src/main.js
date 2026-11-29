@@ -12,6 +12,8 @@ import { spawnEnemy, spawnProjectile, removeEnemy } from './entities.js';
 import { update, startGame, restartRun, finish, cross, dismissTip, setNextSeed } from './game.js';
 import { campaign, chooseRelic, loadLevel, retryLevel, snapshot as campaignSnap } from './campaign.js';
 import { overtime } from './overtime.js';
+import { cutsceneInfo, forceEndCutscene, setCutscenesOn } from './cutscene.js';
+import { tickStory, storyInfo, playScene, advanceStory, skipScene, setStoryOn, prefetchScene } from './story.js';
 import { setStage } from './stage.js';
 import { LEVELS, CATACOMB_WALLS, WARD_SPOTS } from './levels/registry.js';
 import { blocked as stageBlocked, planDash as stagePlanDash } from './stage.js';
@@ -48,7 +50,7 @@ function simStep(dt) {
     update(dt);
     if (S.state === 'playing') { updateHud(); tickNote(dt); }
     else if (S.state === 'tutorial') updateHud();   // a tip can open on a run's first tick: keep the HUD current under it
-  }
+  } else if (S.state === 'story') { tickStory(dt); updateHud(); }
   return dt;
 }
 let drawn = { calls: 0, triangles: 0 };
@@ -90,6 +92,7 @@ function stepManual(dt, sub = 4) { manual = true; for (let i = 0; i < sub; i++) 
   world.enemies.forEach(e => e.spawn = 0);
   showTitle();
   document.body.classList.add('ready');
+  prefetchScene('intro');              // the opening cutscene, fetched while the player is on the title screen
   preloadMenuClips();
   updateHud();
   requestAnimationFrame(frame);
@@ -98,7 +101,7 @@ function stepManual(dt, sub = 4) { manual = true; for (let i = 0; i < sub; i++) 
   window.__GS = { scene, overtime, LEVELS, setStage, blocked: stageBlocked, spawnEnemy, S, get enemies() { return world.enemies; }, get projectiles() { return world.projectiles; },
     setTier, currentTier, TIERS, startGame, restartRun, finish, cross, sfx: Sfx, stepManual, stepSim, dismissTip, director, LEVEL1,
     loot, ITEM_ORDER, useItem, grant, addPickup, dropFrom, openBag, closeBag, campaign, chooseRelic, loadLevel, retryLevel, campaignSnap, showSet, setWardState, bellTowerWarden, previewSpirit, vfxStats,
-    modeSelect: { open: openModeSelect, move: msMove, confirm: msConfirm, selected: () => selectedMode().id, MODES, showTitle }, TUNING, events: { history, on }, setNextSeed,
+    modeSelect: { open: openModeSelect, move: msMove, confirm: msConfirm, selected: () => selectedMode().id, MODES, showTitle }, TUNING, events: { history, on }, setNextSeed, cutscene: { info: cutsceneInfo, end: forceEndCutscene, setOn: setCutscenesOn }, story: { play: playScene, advance: advanceStory, skip: skipScene, info: storyInfo, setOn: setStoryOn },
     sim: { createStepper, createRng, seedRun, tick: () => clock.tick }, DASH_DISTANCE, ARENA_X, ARENA_Z, toScreen: (x, z) => worldToScreen(x, 0.9, z),
     // deterministic-test helpers: place an active (already-spawned) enemy / projectile at exact coordinates
     addEnemy: (x, z, realm, wisp = false, kind) => { const e = spawnEnemy({ wisp, kind, realm, pos: new THREE.Vector2(x, z) }); e.spawn = 0; return e; },

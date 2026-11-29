@@ -14,6 +14,7 @@ import { setStage, stageLevel } from './stage.js';
 import { showSet } from './sets.js';
 import { loot, giveBubble, snapshotLoot, restoreLoot, clearLootField } from './loot.js';
 import { PROTOS } from './assets.js';
+import { playScene, prefetchScene } from './story.js';
 
 export const campaign = {
   on: false, index: 0, relics: [], phase: 'play', entry: null, level: null, t: 0, pending: null,
@@ -69,6 +70,7 @@ function enterLevel(saveEntry = true) {
   else initBoss();
   if (saveEntry) campaign.entry = { index: campaign.index, hp: S.hp, score: S.score, relics: [...campaign.relics], banished: S.banished, loot: snapshotLoot() };
   showSet(lv.id);
+  prefetchScene('after:' + lv.id);     // the cutscene that ends this stage, fetched while the player is busy
   emitEvent('level_started', { id: lv.id, index: campaign.index + 1 });
 }
 
@@ -76,6 +78,7 @@ export function beginCampaign() {
   campaign.on = true; campaign.index = 0; campaign.relics = [];
   S.hp = T.player.maxHp; S.score = 0; S.banished = 0;
   enterLevel(true);
+  playScene('intro');                  // the intro cinematic, or the same lines as a textbox when the clip can't play
 }
 export function retryLevel() {
   if (!campaign.on || !campaign.entry) return false;
@@ -141,8 +144,10 @@ export function loadLevel(id) {
 function finishLevel() {
   emitEvent('level_completed', { id: level().id });
   if (campaign.index >= LEVELS.length - 1) return 'win';
+  const left = level().id;
   campaign.index += 1;
   enterLevel(true);
+  playScene('after:' + left);          // narrative break: the new court sits frozen behind the textbox
   return null;
 }
 
