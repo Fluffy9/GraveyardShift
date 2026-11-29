@@ -1,6 +1,6 @@
-// Game flow: start/finish, pause, tutorial tips, crossing/banishing, and the per-tick simulation.
+// Game flow: start/finish, pause, crossing/banishing, and the per-tick simulation.
 import * as THREE from 'three';
-import { COL, isTouchUI, TIP_DISMISS_MS } from './config.js';
+import { COL } from './config.js';
 import { TUNING as T } from './tuning.js';
 import { rng, fx, seedRun } from './sim/rng.js';
 import { emitEvent, clearHistory } from './sim/events.js';
@@ -17,7 +17,9 @@ import { S, world, keys, touch } from './state.js';
 import { spawnEnemy, spawnGroup, removeEnemy, spawnProjectile, resetIds } from './entities.js';
 import { resetOvertime, beginOvertime, tickOvertime } from './overtime.js';
 import { playScene } from './story.js';
-import { setOverlay, stats, clockText, popup, toast, showTip, hideNote, updateHud } from './hud.js';
+import { checkTips, resetTips } from './tips.js';
+export { dismissTip } from './tips.js';
+import { setOverlay, stats, clockText, popup, toast, hideNote, updateHud } from './hud.js';
 import { Sfx } from './sfx.js';
 import { copy, fmt, kbTc } from './copy.js';
 import { openPauseMenu, closePauseMenu } from './menu.js';
@@ -55,37 +57,6 @@ function sweepPath(segs, u0, u1) {
   }
 }
 
-// ---------- tutorial tips: freeze the game (state 'tutorial') until dismissed ----------
-// Overtime (endless) skips tutorials; Night Shift keeps the orientation tips.
-// `modes` limits a tip to listed run modes. Both night wisp sightings share id 'wisp'.
-const TIPS = [
-  { id: 'intro', at: 0, modes: ['night'], mood: 'happy', html: () => copy.tips.intro },
-  { id: 'cross', at: 2, modes: ['night'], when: () => !S.crossed, html: () => isTouchUI() ? copy.tips.crossTc : copy.tips.crossKb },
-  { id: 'wisp', at: 0, modes: ['night'], mood: 'curious', when: () => world.enemies.some(e => e.wisp && e.spawn <= 0), html: () => copy.tips.wisp },
-  // first sighting of each campaign spirit
-  ...['moth', 'bloom', 'choir', 'bell'].map(k => ({ id: k, at: 0, modes: ['night'], mood: 'concerned', when: () => world.enemies.some(e => e.kind === k && e.spawn <= 0), html: () => copy.tips[k] })),
-];
-let activeTip = null, tipShownAt = 0;
-// Returns true if a tip just froze the game, so the caller can stop this tick.
-function checkTips() {
-  for (const tip of TIPS) {
-    if (S.notes.has(tip.id) || (tip.modes && !tip.modes.includes(S.mode)) || S.elapsed < tip.at || (tip.when && !tip.when())) continue;
-    S.notes.add(tip.id);
-    if (S.botInput || S.botAim) { tip.then?.(); continue; }   // unattended runs skip tutorials
-    activeTip = tip; tipShownAt = performance.now();
-    S.state = 'tutorial'; showTip(tip.html(), tip.mood);
-    return true;
-  }
-  return false;
-}
-// Called by input on any key / tap. Ignores presses for TIP_DISMISS_MS so a tip can't be skipped unread.
-export function dismissTip() {
-  if (S.state !== 'tutorial' || performance.now() - tipShownAt < TIP_DISMISS_MS) return false;
-  S.state = 'playing'; hideNote();
-  const tip = activeTip; activeTip = null; tip?.then?.();
-  return true;
-}
-
 // ---------- flow ----------
 // Seed for the NEXT run. Left null, each run gets a fresh random seed; tests/replays set it for determinism.
 let nextSeed = null;
@@ -102,7 +73,7 @@ export function startGame(opts) {
   resetLoot(S.seed); resetOvertime(S.seed);
   Object.assign(S, { state: 'playing', realm: 0, hp: T.player.maxHp, score: 0, combo: 0, comboTimer: 0, timeLeft: T.run.totalTime, elapsed: 0,
     dashCd: 0, dashRemaining: 0, invuln: 0, spawnClock: T.run.startSpawnClock, hitStop: 0, banished: 0, maxCombo: 0, crossed: false });
-  S.pos.set(...T.player.startPos); S.facing.set(0, -1); S.dashHit.clear(); S.notes = new Set(); activeTip = null;
+  S.pos.set(...T.player.startPos); S.facing.set(0, -1); S.dashHit.clear(); S.notes = new Set(); resetTips();
   emitEvent('run_started', { seed: S.seed, mode: S.mode });
   if (S.mode === 'night') beginCampaign(opts?.level > 0 ? opts.level : 0);
   else { endCampaign(); beginOvertime(); for (let i = 0; i < T.run.startGhosts; i++) spawnEnemy({ wisp: false, realm: 1 }); playScene('overtime'); }
