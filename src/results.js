@@ -13,7 +13,7 @@ const tile = (icon, label, value) => `
   <div class="kit-tile res-stat">
     <span class="${icon}"></span>
     <span class="res-label">${label}</span>
-    <b class="res-value">${value}</b>
+    <b class="res-value${String(value).length >= 6 ? ' long' : ''}">${value}</b>
   </div>`;
 
 function modeChip() {

@@ -345,11 +345,13 @@
   #overlay .res-title.bad { color: var(--pink); }
   .res-mode { color: #c9a9d8; }
   #overlay .res-flavor { margin: 0; text-align: center; color: #d9c2e6; line-height: calc(var(--hs)*10px); }
-  .res-stats { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--hs)*3px); width: 100%; }
-  .res-stat { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: calc(var(--hs)*4px); height: calc(var(--hs)*24px); }
+  .res-stats { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(var(--hs)*3px); width: 100%; }
+  .res-stat { position: relative; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: calc(var(--hs)*3px); height: calc(var(--hs)*24px); }
   .res-stat > span:first-child { justify-self: center; }
   .res-label { justify-self: start; color: #b49ab6; white-space: nowrap; }
-  .res-value { font-weight: normal; font-size: calc(var(--f)*2); line-height: calc(var(--hs)*16px); color: var(--ink); }
+  .res-value { font-weight: normal; white-space: nowrap; font-size: calc(var(--f)*2); line-height: calc(var(--hs)*16px); color: var(--ink); }
+  .res-value.long { font-size: calc(var(--f)*1.25); letter-spacing: -0.04em; }       /* six digits and a long label no longer push the tile out of the panel */
+  .res-label { overflow: hidden; text-overflow: clip; }
   .res-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--hs)*4px); }
   .res-flag { color: var(--amber); }
   .res-panel.compact { gap: calc(var(--hs)*3px); }
@@ -366,7 +368,7 @@
   body.vert #note, body.touch.vert #note { top: auto; bottom: var(--f); }
   #note.tip { max-width: calc(100% - var(--hs)*8px); }
   .note-tip { display: flex; align-items: flex-start; gap: calc(var(--hs)*6px); max-width: calc(var(--hs)*300px); padding: calc(var(--hs)*1px) calc(var(--hs)*3px) 0 0; text-align: left; }
-  .note-face { flex: none; }
+  .note-face { flex: none; width: calc(var(--hs)*30px); height: calc(var(--hs)*30px); margin: calc(var(--hs)*1px) 0 0 calc(var(--hs)*1px); border-radius: calc(var(--hs)*3px); background-size: 700% 500%; box-shadow: 0 0 0 calc(var(--hs)*1px) #f2c9a4, 0 0 0 calc(var(--hs)*2px) #0e0816; }
   .note-body { display: flex; flex-direction: column; gap: calc(var(--hs)*4px); min-width: 0; }
   .note-text { line-height: calc(var(--hs)*10px); }
   #note .tip-prompt { margin: 0; align-self: flex-end; color: var(--amber); }

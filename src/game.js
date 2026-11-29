@@ -59,11 +59,11 @@ function sweepPath(segs, u0, u1) {
 // Overtime (endless) skips tutorials; Night Shift keeps the orientation tips.
 // `modes` limits a tip to listed run modes. Both night wisp sightings share id 'wisp'.
 const TIPS = [
-  { id: 'intro', at: 0, modes: ['night'], html: () => copy.tips.intro },
+  { id: 'intro', at: 0, modes: ['night'], mood: 'happy', html: () => copy.tips.intro },
   { id: 'cross', at: 2, modes: ['night'], when: () => !S.crossed, html: () => isTouchUI() ? copy.tips.crossTc : copy.tips.crossKb },
-  { id: 'wisp', at: 0, modes: ['night'], when: () => world.enemies.some(e => e.wisp && e.spawn <= 0), html: () => copy.tips.wisp },
+  { id: 'wisp', at: 0, modes: ['night'], mood: 'curious', when: () => world.enemies.some(e => e.wisp && e.spawn <= 0), html: () => copy.tips.wisp },
   // first sighting of each campaign spirit
-  ...['moth', 'bloom', 'choir', 'bell'].map(k => ({ id: k, at: 0, modes: ['night'], when: () => world.enemies.some(e => e.kind === k && e.spawn <= 0), html: () => copy.tips[k] })),
+  ...['moth', 'bloom', 'choir', 'bell'].map(k => ({ id: k, at: 0, modes: ['night'], mood: 'concerned', when: () => world.enemies.some(e => e.kind === k && e.spawn <= 0), html: () => copy.tips[k] })),
 ];
 let activeTip = null, tipShownAt = 0;
 // Returns true if a tip just froze the game, so the caller can stop this tick.
@@ -73,7 +73,7 @@ function checkTips() {
     S.notes.add(tip.id);
     if (S.botInput || S.botAim) { tip.then?.(); continue; }   // unattended runs skip tutorials
     activeTip = tip; tipShownAt = performance.now();
-    S.state = 'tutorial'; showTip(tip.html());
+    S.state = 'tutorial'; showTip(tip.html(), tip.mood);
     return true;
   }
   return false;

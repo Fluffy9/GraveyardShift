@@ -8,6 +8,7 @@ import { director, roundsTotal } from './director.js';
 import { hudLine } from './campaign.js';
 import { overtime } from './overtime.js';
 import { TUNING } from './tuning.js';
+import { avatarPos } from './avatars.js';
 import { loot, bagCount, ITEM_ORDER, useItem } from './loot.js';
 
 const $ = id => document.getElementById(id);
@@ -42,12 +43,12 @@ export function toast(html, secs = 4) {
   hud.note.innerHTML = `<span class="kit-banner note-toast">${html}</span>`;
   hud.note.classList.remove('tip'); hud.note.classList.add('show'); noteTimer = secs;
 }
-export function showTip(html) {
+export function showTip(html, mood = 'neutral') {
   const h = copy.hud;
   clearTimeout(tipPromptTimer);
   // Hold the continue prompt until dismiss is allowed so players don't mash through unread tips.
   // framed card: caretaker portrait + text; the continue prompt appears once dismissing is allowed
-  hud.note.innerHTML = `<div class="kit-panel note-tip"><span class="spr-portrait note-face"></span>
+  hud.note.innerHTML = `<div class="kit-panel note-tip"><span class="avatar note-face" data-mood="${mood}" style="background-position:${avatarPos(mood)}"></span>
     <div class="note-body"><div class="note-text">${html}</div>
     <div class="tip-prompt" hidden>${kbTc(h.continueKey, h.continueTap, h.continueSuffix)}</div></div></div>`;
   hud.note.classList.add('show', 'tip'); noteTimer = 0;
