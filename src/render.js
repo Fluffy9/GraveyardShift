@@ -17,12 +17,12 @@ rt.texture.colorSpace = THREE.LinearSRGBColorSpace;
 const post = new THREE.ShaderMaterial({
   uniforms: {
     tScene: { value: rt.texture }, realm: { value: 0 }, flash: { value: 0 }, hurt: { value: 0 },
-    ripple: { value: new THREE.Vector3(0.5, 0.5, -1) }, time: { value: 0 }, aspect: { value: 16 / 9 },
+    ripple: { value: new THREE.Vector3(0.5, 0.5, -1) }, time: { value: 0 }, aspect: { value: 16 / 9 }, glitch: { value: 0 },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
   fragmentShader: `
     precision highp float;
-    uniform sampler2D tScene; uniform float realm, flash, hurt, time, aspect; uniform vec3 ripple;
+    uniform sampler2D tScene; uniform float realm, flash, hurt, time, aspect, glitch; uniform vec3 ripple;
     varying vec2 vUv;
     float bayer(vec2 p){
       ivec2 i = ivec2(mod(p, 4.));
@@ -43,8 +43,26 @@ const post = new THREE.ShaderMaterial({
         float ring = smoothstep(0.06, 0., abs(r - w)) * (1. - ripple.z);
         uv -= normalize(d + 1e-5) * ring * 0.012;
       }
-      vec3 c = texture2D(tScene, uv).rgb;
+      vec3 c;
+      float gl = 0.;
+      if (glitch > 0.) {
+        // digital tear: horizontal bands slide sideways in jolts, the colour channels split, a few bands invert
+        float st = floor(time * 20.);
+        float band = floor(uv.y * 22.);
+        float h = fract(sin(band * 12.9898 + st * 78.233) * 43758.5453);
+        float on = step(1. - glitch * .6, h);
+        float sh = (fract(h * 17.) - .5) * .32 * glitch * on;
+        uv.x += sh;
+        float sp = (.012 + .02 * h) * glitch;
+        c = vec3(texture2D(tScene, uv + vec2(sp, 0.)).r, texture2D(tScene, uv).g, texture2D(tScene, uv - vec2(sp, 0.)).b);
+        gl = on * step(.93, fract(h * 31.));
+      } else c = texture2D(tScene, uv).rgb;
       c = pow(max(c, 0.), vec3(1./2.2));
+      if (glitch > 0.) {
+        c = mix(c, 1. - c, gl);
+        c *= 1. - .22 * glitch * step(.5, fract(gl_FragCoord.y * .5));          // scanlines
+        c += glitch * .12 * vec3(.9, .2, 1.) * step(.985, fract(sin(floor(uv.y * 60.) + floor(time * 30.)) * 4375.5));
+      }
       float l = dot(c, vec3(.3, .55, .15));
       vec3 spirit = mix(vec3(l) * vec3(.72, .74, 1.22) + vec3(.02, .015, .07), c * vec3(.82, .86, 1.2), .45);
       c = mix(c * vec3(1.04, .98, .92), spirit, realm);

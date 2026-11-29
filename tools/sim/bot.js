@@ -70,13 +70,22 @@
       for (const a of C.attacks || []) {
         if (a.realm !== realm) continue;
         const age = a.age + tau;
-        if (a.kind === 'ring') { const r = Math.max(0, age - 0.85) * 6; if (Math.abs(hyp(x, y) - r) < 0.75 && age < 4) th += 1.8; }
+        if (a.kind === 'ring') { const r = Math.max(0, age - 0.85) * 6; if (Math.abs(hyp(x - (a.ox ?? 0), y - (a.oz ?? 0)) - r) < 0.75 && age < 4) th += 1.8; }
+        else if (a.kind === 'sweep') {
+          const K = T.campaign;
+          if (age > K.sweepDelay - 0.25) {
+            const ang = a.ang0 + a.dir * a.w * Math.max(0, age - K.sweepDelay), dx = x - a.ox, dz = y - a.oz;
+            const along = dx * Math.cos(ang) + dz * Math.sin(ang), perp = -dx * Math.sin(ang) + dz * Math.cos(ang);
+            if (Math.abs(perp) < K.sweepHalf + 0.5 && Math.abs(along) < K.sweepLen) th += 1.8;
+          }
+        }
         else { const d = hyp(x - a.x, y - a.z); if (age >= 0.7 && age <= 1.1 && d < 2.2) th += 2; else if (age < 1.1 && d < 2.4) th += 0.8; }
       }
-      if (C.boss && C.boss.hp > 0 && C.boss.realm === realm && hyp(x, y) < 1.8) th += 1.6;
+      if (C.boss && C.boss.hp > 0 && C.boss.realm === realm && hyp(x - C.boss.pos.x, y - C.boss.pos.y) < 1.8) th += 1.6;
       return th;
     }
 
+    const clampTo = (v, m) => Math.max(-m, Math.min(m, v));
     // ---------------- dash planning ----------------
     const lvl = () => G.campaign.level;
     const motion = () => { const l = lvl(); return !!(l && (l.portals || l.portalsNS || l.walls || l.solids)); };
@@ -99,7 +108,7 @@
         for (const s of pl.segs) if (segDist(e.pos.x, e.pos.y, ...s) < hitR()) { kills += (e.shield > 0 ? 0.45 : (KILL_VALUE[e.kind] || 1)) * (ctx.wardBias ? ctx.wardBias(e) : 1); if (e.shield <= 0) killedIds.add(e); break; }
       }
       const C = G.campaign;
-      if (C.boss && C.boss.hp > 0 && C.boss.realm !== R) for (const s of pl.segs) if (segDist(0, 0, ...s) < T.campaign.bossRadius - 0.15) { boss = 1; break; }
+      if (C.boss && C.boss.hp > 0 && C.boss.realm !== R) for (const s of pl.segs) if (segDist(C.boss.pos.x, C.boss.pos.y, ...s) < T.campaign.bossRadius - 0.15) { boss = 1; break; }
       // after landing we are in the other realm: surviving enemies of that realm are the danger
       const R2 = 1 - R;
       const before = threatAt(S.pos.x, S.pos.y, R, 0.25);
@@ -142,10 +151,10 @@
         ctx.target = t;
         if (C.boss.realm !== R) {
           // line up a dash through the Warden from ~3.6 m, away from the walls: pick the side with room
-          const ang = Math.atan2(S.pos.y, S.pos.x);
-          ctx.goal = [Math.cos(ang) * 3.6, Math.sin(ang) * 3.6];
+          const bx = C.boss.pos.x, bz = C.boss.pos.y, ang = Math.atan2(S.pos.y - bz, S.pos.x - bx);
+          ctx.goal = [clampTo(bx + Math.cos(ang) * 3.6, 9), clampTo(bz + Math.sin(ang) * 3.6, 7)];
           ctx.goalWeight = 1.2;
-        } else { const ang = Math.atan2(S.pos.y, S.pos.x); ctx.goal = [Math.cos(ang) * 3.4, Math.sin(ang) * 3.4]; ctx.goalWeight = 0.4; }
+        } else { const bx = C.boss.pos.x, bz = C.boss.pos.y, ang = Math.atan2(S.pos.y - bz, S.pos.x - bx); ctx.goal = [clampTo(bx + Math.cos(ang) * 3.4, 9), clampTo(bz + Math.sin(ang) * 3.4, 7)]; ctx.goalWeight = 0.4; }
         if (t && hyp(t.pos.x - S.pos.x, t.pos.y - S.pos.y) < 4.5 && C.boss.realm === R) { ctx.goal = [t.pos.x, t.pos.y]; ctx.goalWeight = 0.8; }
       } else {
         const t = nearest(ctx.targets, e => hyp(e.pos.x - S.pos.x, e.pos.y - S.pos.y) - (e.kind === 'wisp' ? 1.5 : 0));
@@ -164,7 +173,7 @@
         const sorted = [...ctx.targets].sort((a, b) => hyp(a.pos.x - S.pos.x, a.pos.y - S.pos.y) - hyp(b.pos.x - S.pos.x, b.pos.y - S.pos.y)).slice(0, cap);
         for (const e of sorted) aimAt(e.pos.x, e.pos.y);
         for (let i = 0; i < sorted.length; i++) for (let j = i + 1; j < Math.min(sorted.length, i + 4); j++) aimAt((sorted[i].pos.x + sorted[j].pos.x) / 2, (sorted[i].pos.y + sorted[j].pos.y) / 2);
-        if (G.campaign.boss) aimAt(0, 0);
+        if (G.campaign.boss) aimAt(G.campaign.boss.pos.x, G.campaign.boss.pos.y);
       }
       return out;
     }

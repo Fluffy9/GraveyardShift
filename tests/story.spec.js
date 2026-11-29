@@ -163,6 +163,19 @@ test('STORY-13 text effects: inline phrases animate per letter, markup never sho
   await expect(page.locator('#story .story-box.fx-shake')).toBeVisible();               // whole-line effect from story.json
 });
 
+test('STORY-14 a phase change freezes for one auto-advancing Warden bark, then the fight resumes', async ({ page }) => {
+  await boot(page, { story: true });
+  await page.evaluate(() => { const G = window.__GS; G.startGame({ mode: 'night' }); G.story.skip(); ['intro', 'cross', 'wisp'].forEach(i => G.S.notes.add(i)); G.loadLevel('bell_tower'); G.clearEnemies(); G.S.spawnClock = 1e9; G.campaign.boss.hp = 9;
+    const b = G.campaign.boss; G.S.pos.set(b.pos.x - 4, b.pos.y); G.S.facing.set(1, 0); G.S.realm = 1 - b.realm; G.S.dashCd = 0; G.S.invuln = 0; G.cross(); G.stepSim(G.TUNING.dash.duration, 1); });
+  expect(await info(page)).toMatchObject({ id: 'boss:phase2', state: 'story' });
+  await expect(page.locator('#story .story-box.cine')).toBeVisible();
+  await expect(page.locator('#story .st-name')).toHaveText(/hollow warden/i);
+  await expect(page.locator('#story .st-face, #story .st-skip, #story .st-prompt')).toHaveCount(0);
+  await page.evaluate(() => window.__GS.stepSim(0.1, 50));                          // 5 s of game time with no input
+  const after = await page.evaluate(() => ({ s: window.__GS.S.state, a: !!window.__GS.story.info(), m: window.__GS.campaign.boss.mode }));
+  expect(after.a).toBe(false); expect(after.s).not.toBe('story'); expect(['flyout', 'away']).toContain(after.m);   // the bark ended by itself and he has left through the camera
+});
+
 test.describe('cutscene', () => {
   test('CUT-01 a Night Shift opens on the intro cinematic; any key skips it, and the textbox intro is not repeated after it', async ({ page }) => {
     await boot(page, { story: true, cutscene: true });

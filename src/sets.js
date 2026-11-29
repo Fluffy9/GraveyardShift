@@ -151,6 +151,7 @@ export function tickSets(t, realm = 0) {
   for (const p of previews) p.tick(t);
   if (bell && bell.parent?.parent?.visible) { bellSwing = Math.max(0, bellSwing - 0.012); bell.rotation.x = Math.sin(t * (0.9 + bellSwing * 4)) * (0.05 + bellSwing * 0.3); }
   if (warden && warden.root.visible && warden.root.parent?.visible) warden.tick(t);
+  for (const d of decoys) if (d.root.visible && d.root.parent?.visible) d.tick(t + 1.7);
   for (const f of flames) if (f.parent?.visible) { f.scale.set(1 + Math.sin(t * 7) * 0.06, 1 + Math.sin(t * 5.3) * 0.12, 1 + Math.cos(t * 6.1) * 0.06); f.rotation.y = t * 0.8; }
   for (const r of rocks) if (r.node.parent?.visible) r.node.position.y = r.y + Math.sin(t * 0.7 + r.p) * 0.2;
   for (const w of wards) if (w.crystal.parent?.parent?.visible && w.crystal.visible) { w.crystal.rotation.y = t * 1.2 + w.i; w.crystal.position.y = w.cy + Math.sin(t * 2 + w.i) * 0.08; }
@@ -514,8 +515,10 @@ function hollowGround() {
 // L6: The Bell Tower. Near-octagonal rooftop, flat circular ritual floor, wide outer ring; the Great Bell hangs in a
 // recess north of the floor. Low parapets on the open sides keep the rooftop readable from the top-down camera.
 let bell = null, warden = null, bellSwing = 0;
+const decoys = [];                                                 // hollow copies for the Warden's last phase
 export function bellKick() { bellSwing = 1; }                      // the Warden's shockwave rings the bell
 export const bellTowerWarden = () => warden;
+export const bellTowerDecoys = () => decoys;
 function buildBellTower() {
   const g = group('bell_tower');
   g.add(groundPlane(bellGround()));
@@ -555,6 +558,7 @@ function buildBellTower() {
   const bl = new THREE.PointLight(COL.amber, 10, 8, 1.6); bl.position.set(0, 2.6, -7.9); g.add(bl);
   warden = buildWarden(n => PROTOS[n].clone(true));
   g.add(warden.root);
+  for (let i = 0; i < 2; i++) { const d = buildWarden(n => PROTOS[n].clone(true), { decoy: true }); g.add(d.root); decoys.push(d); }
   const wl = new THREE.PointLight(0x9b7bff, 8, 7, 1.6); wl.position.set(0, 3.0, 0.5); warden.root.add(wl);
   g.visible = false;
 }

@@ -7,6 +7,10 @@
     "narrator": {
       "name": "",
       "avatar": false
+    },
+    "warden": {
+      "name": "Hollow Warden",
+      "avatar": false
     }
   },
   "scenes": {
@@ -147,6 +151,26 @@
         "text": "Same time tomorrow, then.",
         "fx": "pop"
       }
-    ]
+    ],
+    "boss:phase2": {
+      "bark": true,
+      "lines": [
+        {
+          "who": "warden",
+          "fx": "rumble",
+          "text": "You {tremble:woke} my bell. Then let it {hot:toll}."
+        }
+      ]
+    },
+    "boss:phase3": {
+      "bark": true,
+      "lines": [
+        {
+          "who": "warden",
+          "fx": "shake",
+          "text": "{ghost:Which of us} is the {flicker:real} one?"
+        }
+      ]
+    }
   }
 }
