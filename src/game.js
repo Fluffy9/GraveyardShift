@@ -16,6 +16,7 @@ import { emit } from './particles.js';
 import { S, world, keys, touch } from './state.js';
 import { spawnEnemy, spawnGroup, removeEnemy, spawnProjectile, resetIds } from './entities.js';
 import { resetOvertime, beginOvertime, tickOvertime } from './overtime.js';
+import { playScene } from './story.js';
 import { setOverlay, stats, clockText, popup, toast, showTip, hideNote, updateHud } from './hud.js';
 import { Sfx } from './sfx.js';
 import { copy, fmt, kbTc } from './copy.js';
@@ -104,7 +105,7 @@ export function startGame(opts) {
   S.pos.set(...T.player.startPos); S.facing.set(0, -1); S.dashHit.clear(); S.notes = new Set(); activeTip = null;
   emitEvent('run_started', { seed: S.seed, mode: S.mode });
   if (S.mode === 'night') beginCampaign();
-  else { endCampaign(); beginOvertime(); for (let i = 0; i < T.run.startGhosts; i++) spawnEnemy({ wisp: false, realm: 1 }); }
+  else { endCampaign(); beginOvertime(); for (let i = 0; i < T.run.startGhosts; i++) spawnEnemy({ wisp: false, realm: 1 }); playScene('overtime'); }
   setOverlay(null); hideNote();
   updateHud();
   Sfx.start(); Sfx.music(true); Sfx.theme(false);
@@ -120,6 +121,8 @@ export function restartRun() {
   startGame();
   return false;
 }
+// A cleared Night Shift plays its closing scene, then shows the results.
+const winRun = () => { playScene('ending', () => finish(true)); };
 export function finish(won) {
   S.state = won ? 'won' : 'lost';
   hideNote();
@@ -249,7 +252,7 @@ export function update(dt) {
   if (S.mode === 'night') {
     const was = director.phase;
     if (updateDirector(dt) === 'complete') {
-      if (onRoundsCleared() === 'win') { finish(true); return; }
+      if (onRoundsCleared() === 'win') { winRun(); return; }
     }
     if (was === 'active' && director.phase === 'intermission') toast(copy.rounds.clear, 2);
     else if (was === 'intermission' && director.phase === 'active') toast(fmt(copy.rounds.start, { n: director.round + 1 }), 2);
@@ -433,6 +436,6 @@ export function update(dt) {
   tickLoot(dt);
   const sig = tickCampaign(dt);
   if (sig === 'hurt') { takeHit({ kind: 'boss' }); if (S.state !== 'playing') return; }
-  else if (sig === 'win') { finish(true); return; }
+  else if (sig === 'win') { winRun(); return; }
   else if (sig === 'lose') { finish(false); return; }
 }

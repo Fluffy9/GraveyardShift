@@ -32,6 +32,7 @@
     "start": "ROUND {n}",
     "clear": "ROUND CLEAR"
   },
+  "story": { "skip": "SKIP" },
   "campaign": {
     "relicTitle": "CHOOSE A RELIC",
     "exit": "CHAPEL OPEN",

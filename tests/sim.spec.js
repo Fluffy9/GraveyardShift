@@ -137,6 +137,7 @@ test('SIM-08 events: run_started / run_finished / paused / resumed fire once; re
 });
 
 test('SIM-09 live (non-manual) loop advances the sim in exact 1/60 s slices', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('gs.story', '0'); localStorage.setItem('gs.cutscene', '0'); });       // scenes freeze the sim
   await page.goto('/index.html');
   await page.waitForFunction(() => document.body.classList.contains('ready') && !!window.__GS, null, { timeout: 90_000 });
   await page.evaluate(() => {

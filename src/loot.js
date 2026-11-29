@@ -202,7 +202,7 @@ export function tickLoot(dt) {
 }
 
 // ---------- visuals (called from visuals.js each frame) ----------
-const SHOWN = new Set(['playing', 'paused', 'tutorial', 'relic', 'bag', 'won', 'lost']);
+const SHOWN = new Set(['playing', 'paused', 'tutorial', 'story', 'relic', 'bag', 'won', 'lost']);
 export function updateLootVisuals(dt, t) {
   group.visible = SHOWN.has(S.state);
   const show = x => {

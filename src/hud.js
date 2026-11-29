@@ -12,7 +12,7 @@ import { loot, bagCount } from './loot.js';
 
 const $ = id => document.getElementById(id);
 export const hud = { hearts: $('hearts'), clock: $('clock'), phase: $('phase'), bar: $('barfill'), lantern: $('lanternbox'),
-  realm: $('realm'), score: $('score'), combo: $('combo'), overlay: $('overlay'), note: $('note'), pops: $('pops'),
+  realm: $('realm'), score: $('score'), combo: $('combo'), overlay: $('overlay'), note: $('note'), story: $('story'), cutscene: $('cutscene'), pops: $('pops'),
   pause: $('pausebtn'), cross: $('crossbtn'), bag: $('bagbtn') };
 
 // ---------- overlays ----------

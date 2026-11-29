@@ -15,7 +15,10 @@ const test = base.test.extend({
 const FRAME = 1 / 60;
 
 // Load dist/index.html, wait for body.ready + __GS, then take over the loop (manual stepping).
-async function boot(page) {
+// Narrative scenes freeze the game, so they are off unless a test opts in with { story: true } (tests/story.spec.js).
+// Cinematics are off too unless { cutscene: true } (they take over the screen until they end or are skipped).
+async function boot(page, { story = false, cutscene = false } = {}) {
+  await page.addInitScript(([s, c]) => { try { localStorage.setItem('gs.story', s ? '1' : '0'); localStorage.setItem('gs.cutscene', c ? '1' : '0'); } catch (e) {} }, [story, cutscene]);
   await page.goto('/index.html');
   await page.waitForFunction(() => document.body.classList.contains('ready') && !!window.__GS, null, { timeout: 90_000 });
   // stepManual(0) flips the game into manual mode so real rAF time can never advance the sim.
