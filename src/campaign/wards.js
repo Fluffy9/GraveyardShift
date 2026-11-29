@@ -9,15 +9,8 @@ import { rng } from '../sim/rng.js';
 import { WARD_SPOTS } from '../levels/registry.js';
 import { campaign } from './state.js';
 
-// n: raiders in the wave (scaled by tier count), arriving in groups of `size`, `intra` s apart inside a group and `gap` s between groups.
-const WAVE = [
-  { n: 12, size: 4, gap: 2.5, intra: 0.18, speed: 1.3, dps: 5 },
-  { n: 20, size: 5, gap: 1.8, intra: 0.18, speed: 1.5, dps: 6 },
-  { n: 30, size: 6, gap: 1.8, intra: 0.18, speed: 1.7, dps: 7 },
-  { n: 38, size: 6, gap: 1.6, intra: 0.18, speed: 1.85, dps: 8 },
-  { n: 46, size: 7, gap: 1.5, intra: 0.16, speed: 2.0, dps: 9 },
-];
-const ATTACK_WINDUP = 0.45;                      // s a raider stands at a pillar before it starts doing damage
+const WAVE = T.campaign.wardWaves;               // see tuning.js
+const ATTACK_WINDUP = T.campaign.wardWindup;     // s a raider stands at a pillar before it starts doing damage
 
 export function clear() { campaign.wards = []; }
 
@@ -30,7 +23,7 @@ export function init() {
 function queueWave(i) {
   const w = WAVE[i];
   campaign.wave = i; campaign.waveN = Math.max(w.size, Math.round(w.n * T.difficulty.count)); campaign.spawned = 0; campaign.queued = campaign.waveN;
-  campaign.queueAt = 0.4;
+  campaign.queueAt = T.campaign.wardFirst;
   campaign.groupLeft = w.size;
   campaign.holding = false;
 }

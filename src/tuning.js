@@ -68,6 +68,27 @@ const BASE_DEF = Object.freeze({
     bossFlyout: 0.8, bossAway: Object.freeze([0, 5, 6]), bossPortal: 1.3, bossEmerge: 0.9,
     bossPortals: Object.freeze([[-5, -2], [5, -2], [0, -3.4], [0, 1.5], [-6, 2.5], [6, 2.5]]), awayGhosts: 3,
     bossFlip: 5, bossFlipTell: 0.8, decoyPenalty: 1.6,
+    // Warden attacks, called every bossAttackCd s (by phase) while he walks his loop. A ring shows a 0.85 s tell, then
+    // expands at speed m/s; a strike slams where you stood, live from the same tell until strike.end, radius strike.r.
+    bossAttackCd: Object.freeze([3.4, 2.8, 2.2]), bossFirstAttack: 2,
+    ring: Object.freeze({ tell: 0.85, speed: 6, life: 4.6 }),
+    strike: Object.freeze({ end: 1.05, r: 1.8, life: 1.2 }),
+    bossStartAdds: 4, bossAddCap: 4,                    // ghosts at the start of the fight; most he keeps around (x tier count, x bossAdds)
+    bossRage: 1.2,                                      // the phase-change hold when there is no bark to wait for
+    bossEmergeCd: 1.5, bossEmergeGrace: 0.6,            // after climbing out: seconds to his next attack, and your i-frames
+    // Hollow Grounds arrivals: the first after `first` s, then every max(gapMin, gap - gapDrop * t) s (/ tier count);
+    // pairs after pairsAfter s; from mothsAfter s each arrival is a Lantern Moth with mothChance
+    soulSpawn: Object.freeze({ first: 2, gap: 2.2, gapDrop: 0.012, gapMin: 0.7, pairsAfter: 25, mothsAfter: 20, mothChance: 0.3 }),
+    // The Last Ward: n raiders per wave (x tier count), arriving in groups of `size`, `intra` s apart in a group and `gap` s
+    // between groups; speed m/s and pillar damage per second. A raider winds up wardWindup s at a pillar before it bites.
+    wardWaves: Object.freeze([
+      Object.freeze({ n: 12, size: 4, gap: 2.5, intra: 0.18, speed: 1.3, dps: 5 }),
+      Object.freeze({ n: 20, size: 5, gap: 1.8, intra: 0.18, speed: 1.5, dps: 6 }),
+      Object.freeze({ n: 30, size: 6, gap: 1.8, intra: 0.18, speed: 1.7, dps: 7 }),
+      Object.freeze({ n: 38, size: 6, gap: 1.6, intra: 0.18, speed: 1.85, dps: 8 }),
+      Object.freeze({ n: 46, size: 7, gap: 1.5, intra: 0.16, speed: 2.0, dps: 9 }),
+    ]),
+    wardWindup: 0.45, wardFirst: 0.4,
     unstick: 1.5,
   }),
   // multipliers set by the active difficulty tier (all 1 at the default tier)

@@ -24,7 +24,7 @@ export function clear() {
 }
 
 export function init() {
-  campaign.souls = { ...fresh(), next: 2 };
+  campaign.souls = { ...fresh(), next: T.campaign.soulSpawn.first };
   // opening spawns stay off the shrine: a near trio to bank quickly, then six around the perimeter
   for (const [x, z] of [[-3.6, 2.4], [3.6, 2.4], [0, -4.2]]) spawnEnemy({ wisp: false, realm: 1, pos: new THREE.Vector2(x, z) });
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.5; spawnEnemy({ wisp: false, realm: i % 2, pos: new THREE.Vector2(Math.cos(a) * 8.2, Math.sin(a) * 6.2) }); }
@@ -78,10 +78,10 @@ export function tick(dt) {
     const edge = rng.int(4);
     const p = new THREE.Vector2(rng.range(-1, 1) * 8, rng.range(-1, 1) * 6);
     if (edge === 0) p.x = -8; else if (edge === 1) p.x = 8; else if (edge === 2) p.y = -6; else p.y = 6;
-    const burst = campaign.t > 25 ? 2 : 1;
+    const K = T.campaign.soulSpawn, burst = campaign.t > K.pairsAfter ? 2 : 1;
     // after the opening, some of the arrivals are Lantern Moths: faster souls to chase down
-    for (let i = 0; i < burst && world.enemies.length < T.campaign.soulCap; i++) spawnEnemy({ wisp: false, kind: campaign.t > 20 && rng.chance(0.3) ? 'moth' : undefined, pos: p.clone() });
-    s.next = Math.max(0.7, 2.2 - campaign.t * 0.012) / T.difficulty.count;
+    for (let i = 0; i < burst && world.enemies.length < T.campaign.soulCap; i++) spawnEnemy({ wisp: false, kind: campaign.t > K.mothsAfter && rng.chance(K.mothChance) ? 'moth' : undefined, pos: p.clone() });
+    s.next = Math.max(K.gapMin, K.gap - campaign.t * K.gapDrop) / T.difficulty.count;
   }
   return null;
 }

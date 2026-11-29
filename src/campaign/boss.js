@@ -30,9 +30,9 @@ export function bossPhase() {
 export function clear() { campaign.boss = null; campaign.attacks = []; gears.clear(); }
 
 export function init() {
-  campaign.boss = { hp: T.campaign.bossHp, realm: 1, cd: 2, hitThisDash: false, pos: new THREE.Vector2(0, 0), vel: new THREE.Vector2(), mode: 'patrol', modeT: 0, wp: 0, n: 0, corner: 0, target: null, ringed: false, swept: false, decoys: [], flipT: T.campaign.bossFlip, flipTold: false };
+  campaign.boss = { hp: T.campaign.bossHp, realm: 1, cd: T.campaign.bossFirstAttack, hitThisDash: false, pos: new THREE.Vector2(0, 0), vel: new THREE.Vector2(), mode: 'patrol', modeT: 0, wp: 0, n: 0, corner: 0, target: null, ringed: false, swept: false, decoys: [], flipT: T.campaign.bossFlip, flipTold: false };
   campaign.attacks = []; gears.init();
-  for (let i = 0; i < 4; i++) spawnEnemy({ wisp: false, realm: i % 2, pos: new THREE.Vector2(Math.cos(i) * 4, Math.sin(i) * 3) });
+  for (let i = 0; i < T.campaign.bossStartAdds; i++) spawnEnemy({ wisp: false, realm: i % 2, pos: new THREE.Vector2(Math.cos(i) * 4, Math.sin(i) * 3) });
 }
 
 // ---------- movement ----------
@@ -99,7 +99,7 @@ function moveBoss(b, dt, phase) {
       b.modeT -= dt;
       if (b.modeT <= 0) {
         b.mode = 'away'; b.modeT = C.bossAway[phase] || 5; campaign.attacks = []; campaign.gearCd = Math.min(campaign.gearCd, 0.6);
-        const room = Math.max(0, Math.round(4 * T.difficulty.count) - world.enemies.length);
+        const room = Math.max(0, Math.round(C.bossAddCap * T.difficulty.count) - world.enemies.length);
         for (let i = 0; i < Math.min(Math.round(C.awayGhosts * T.difficulty.bossAdds * T.difficulty.count), room); i++) spawnEnemy({ wisp: false, realm: i % 2, pos: new THREE.Vector2(Math.cos(i * 2.1 + 1) * 5, Math.sin(i * 2.1 + 1) * 3.5) });
         emitEvent('boss_move', { mode: 'away' });
       }
@@ -120,7 +120,7 @@ function moveBoss(b, dt, phase) {
     case 'emerge':
       b.modeT -= dt;
       if (b.modeT <= 0) {
-        b.wp = nearestStop(b); b.cd = 1.5; S.invuln = Math.max(S.invuln, 0.6);
+        b.wp = nearestStop(b); b.cd = C.bossEmergeCd; S.invuln = Math.max(S.invuln, C.bossEmergeGrace);
         setMode(b, 'return');
       }
       break;
@@ -133,12 +133,10 @@ function moveBoss(b, dt, phase) {
 }
 
 // ---------- attacks ----------
-// ring: a shockwave expanding from (ox, oz) after a 0.85 s tell. strike: a slam on where you stood, live 0.85-1.05 s.
+// ring: a shockwave expanding from (ox, oz) after its tell. strike: a slam on where you stood, live for a short window.
 // sweep: both lanterns as one rotating bar through him (phase 2+). Every attack belongs to the world you were in when called.
-// Exported so the telegraphs (campaignfx/warden.js) draw exactly the windows that hurt.
-export const RING_TELL = 0.85, STRIKE_END = 1.05, STRIKE_R = 1.8;
-const RING_LIFE = 4.6, STRIKE_LIFE = 1.2;
-const ringSpeed = () => 6 * T.difficulty.ring;
+// Timings from tuning (campaign.ring / campaign.strike); the telegraphs (campaignfx/warden.js) read the same numbers.
+const ringSpeed = () => T.campaign.ring.speed * T.difficulty.ring;
 
 function pushSweep(b, phase) {
   const ang0 = Math.atan2(S.pos.y - b.pos.y, S.pos.x - b.pos.x);          // starts aimed at you
@@ -153,6 +151,7 @@ function pushAttack(kind, ox, oz) {
 function attackHits(a, dt) {
   const C = T.campaign;
   a.age += dt;
+  const RING_TELL = C.ring.tell;
   if (a.kind === 'ring' && a.age > RING_TELL) a.r += ringSpeed() * dt;   // keeps growing after a hit: the visuals draw it
   if (a.hit) return false;
   if (a.kind === 'ring') {
@@ -166,22 +165,22 @@ function attackHits(a, dt) {
     const along = dx * Math.cos(th) + dz * Math.sin(th), perp = -dx * Math.sin(th) + dz * Math.cos(th);
     return Math.abs(perp) < C.sweepHalf && Math.abs(along) < C.sweepLen && exposed(a.realm);
   }
-  return a.age >= RING_TELL && a.age <= STRIKE_END && Math.hypot(S.pos.x - a.x, S.pos.y - a.z) <= STRIKE_R && exposed(a.realm);
+  return a.age >= RING_TELL && a.age <= C.strike.end && Math.hypot(S.pos.x - a.x, S.pos.y - a.z) <= C.strike.r && exposed(a.realm);
 }
-const attackLife = a => (a.kind === 'ring' ? RING_LIFE : a.kind === 'sweep' ? T.campaign.sweepDelay + T.campaign.sweepLife : STRIKE_LIFE);
+const attackLife = a => (a.kind === 'ring' ? T.campaign.ring.life : a.kind === 'sweep' ? T.campaign.sweepDelay + T.campaign.sweepLife : T.campaign.strike.life);
 
 // While walking his loop he calls an attack every few seconds, and keeps a few ghosts (and from phase 2 one Bell Imp) around.
 function callAttack(b, phase) {
   const C = T.campaign;
   const kind = phase === 0 || rng.chance(0.5) ? 'ring' : 'strike';
   pushAttack(kind, b.pos.x, b.pos.y);
-  b.cd = [3.4, 2.8, 2.2][phase] * T.difficulty.bossCd;
+  b.cd = C.bossAttackCd[phase] * T.difficulty.bossCd;
   b.n++;
   if (b.n % C.bossCornerEvery[phase] === 0) {              // every Nth attack: charge to the next corner in the fixed order
     b.mode = 'charge'; b.modeT = C.bossCharge; b.target = C.bossCorners[b.corner++ % C.bossCorners.length];
     emitEvent('boss_move', { mode: 'charge', x: b.target[0], z: b.target[1] });
   }
-  const addCap = Math.max(1, Math.round(4 * T.difficulty.count * T.difficulty.bossAdds));
+  const addCap = Math.max(1, Math.round(C.bossAddCap * T.difficulty.count * T.difficulty.bossAdds));
   if (world.enemies.length < addCap) {
     const room = Math.min(addCap, addCap + 3 - world.enemies.length);
     const bell = phase >= 1 && !world.enemies.some(e => e.kind === 'bell');
@@ -232,7 +231,7 @@ export function bossHit() {
 function startRage(b, phase) {
   b.mode = 'rage'; b.vel.set(0, 0); b.decoys = []; b.target = null; campaign.attacks = [];
   emitEvent('boss_phase', { phase: phase + 1 });
-  b.modeT = 1.2;                                            // with no bark (story off, bots) the rage animation still plays this long
+  b.modeT = T.campaign.bossRage;                            // with no bark (story off, bots) the rage animation still plays this long
   let shown = false;                                        // playScene runs the callback at once when it declines to show
   shown = playScene('boss:phase' + (phase + 1), () => { if (shown) b.modeT = 0; });
   if (shown) b.modeT = 99;

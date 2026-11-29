@@ -10,7 +10,7 @@ import { Sfx } from '../sfx.js';
 import { fxSparks } from '../vfx.js';
 import { bellTowerWarden, bellTowerDecoys, bellKick } from '../sets.js';
 import { campaign } from '../campaign/state.js';
-import { sweepAngle, RING_TELL, STRIKE_END, STRIKE_R } from '../campaign/boss.js';
+import { sweepAngle } from '../campaign/boss.js';
 import { realmColor, telePool } from './telegraph.js';
 import * as gears from './gears.js';
 
@@ -59,6 +59,7 @@ const hideSweeps = (from = 0) => { for (let i = from; i < sweeps.length; i++) sw
 // ---------- attack telegraphs ----------
 const tele = telePool(0.06);
 function drawAttack(m, a) {
+  const RING_TELL = TUNING.campaign.ring.tell, STRIKE_END = TUNING.campaign.strike.end, STRIKE_R = TUNING.campaign.strike.r;
   const u = m.material.uniforms, mine = a.realm === S.realm;
   m.visible = true;
   u.color.value.copy(realmColor(a.realm));

@@ -1,4 +1,12 @@
 {
+  "levels": {
+    "old_churchyard": "The Old Churchyard",
+    "forgotten_gardens": "Forgotten Gardens",
+    "catacombs": "Catacombs",
+    "last_ward": "The Last Ward",
+    "hollow_grounds": "Hollow Grounds",
+    "bell_tower": "The Bell Tower"
+  },
   "title": "Graveyard Shift",
   "loading": "LOADING",
   "overtime": { "warn": "THE NIGHT SHIFTS... {place}", "arrive": "{place}" },
