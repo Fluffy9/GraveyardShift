@@ -8,7 +8,7 @@ async function arena(page, level = 'old_churchyard') {
   await page.evaluate(lv => {
     const G = window.__GS;
     G.loadLevel(lv);
-    ['intro', 'cross', 'wisp', 'moth', 'bloom', 'choir', 'bell'].forEach(id => G.S.notes.add(id));
+    G.skipTips('all');
     G.S.spawnClock = 1e9; G.clearEnemies(); G.S.hp = 2; G.S.invuln = 0; G.S.realm = 0;
     G.S.pos.set(0, 4); G.S.facing.set(0, -1);
     G.director.phase = 'hold';
@@ -202,7 +202,7 @@ test('LOOT-13 the bag panel fits inside the viewport on desktop, small windows a
 
 test('BAG-HUD carried items are listed on screen with their key and count, and tapping one uses it', async ({ page }) => {
   await boot(page);
-  await page.evaluate(() => { const G = window.__GS; G.startGame({ mode: 'night' }); ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id)); G.grant('bellstone'); G.grant('bellstone'); G.stepSim(1 / 30, 2); });
+  await page.evaluate(() => { const G = window.__GS; G.startGame({ mode: 'night' }); G.skipTips(); G.grant('bellstone'); G.grant('bellstone'); G.stepSim(1 / 30, 2); });
   const bar = page.locator('#itembar .it');
   await expect(bar).toHaveCount(1);
   await expect(bar.first()).toContainText('x2');
@@ -213,7 +213,7 @@ test('BAG-HUD carried items are listed on screen with their key and count, and t
 
 test('BAG-PAUSE the pause menu has a BAG tab listing items; picking one resumes play and uses it', async ({ page }) => {
   await boot(page);
-  await page.evaluate(() => { const G = window.__GS; G.startGame({ mode: 'night' }); ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id)); G.grant('bellstone', 2); G.stepSim(1 / 30, 2); G.S.state = 'playing'; });
+  await page.evaluate(() => { const G = window.__GS; G.startGame({ mode: 'night' }); G.skipTips(); G.grant('bellstone', 2); G.stepSim(1 / 30, 2); G.S.state = 'playing'; });
   await page.keyboard.press('KeyP');
   await page.locator('[data-tab="bag"]').click();
   const row = page.locator('.menu-pane [data-use="bellstone"]');
@@ -227,7 +227,7 @@ test('SWIFT-01 Fleet Foot only drops on the hard tiers and boosts the dash for a
   const r = await page.evaluate(() => {
     const G = window.__GS, w = {};
     for (const t of [1, 3, 4, 5]) { G.setTier(t); w[t] = G.TUNING.items.drop.weights.swift; }
-    G.setTier(4); G.startGame({ mode: 'night' }); ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id)); G.clearEnemies(); G.S.spawnClock = 1e9; G.S.hp = 99;
+    G.setTier(4); G.startGame({ mode: 'night' }); G.skipTips(); G.clearEnemies(); G.S.spawnClock = 1e9; G.S.hp = 99;
     G.S.pos.set(0, 0); G.S.facing.set(1, 0); G.cross(); G.stepSim(1 / 60, 20); const plain = G.S.pos.x; G.stepSim(1 / 60, 90);
     G.loot.swift = 5; G.S.pos.set(-5, 0); G.S.dashCd = 0; G.S.facing.set(1, 0); G.cross(); const cd = G.S.dashCd; G.stepSim(1 / 60, 20); const fast = G.S.pos.x + 5;
     G.setTier(3);

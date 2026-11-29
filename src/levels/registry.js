@@ -1,5 +1,6 @@
 // Night Shift campaign, six levels. Coordinates are arena metres (x, z) with z stored as Vector2.y.
 import { LEVEL1 } from './level1.js';
+import { copy } from '../copy.js';
 
 const W = (realm, x, z) => ({ kind: 'wanderer', realm, pos: [x, z] });
 const O = (realm, x, z) => ({ kind: 'wisp', realm, pos: [x, z] });
@@ -18,7 +19,7 @@ const line = (n, realm, x, z0) => Array.from({ length: n }, (_, i) => W(realm, x
 
 export const LEVELS = [
   {
-    id: 'old_churchyard', name: 'The Old Churchyard', kind: 'rounds', relic: true,
+    id: 'old_churchyard', kind: 'rounds', relic: true,
     start: [0, 6.5], facing: [0, -1], exit: [0, -6.6],
     // Level 1 as authored, plus a Lantern Moth pair joining the final round
     rounds: [...LEVEL1.rounds.slice(0, 2), { spawns: [...LEVEL1.rounds[2].spawns, M(0, 0, -6), M(1, 0, -4.4)] },
@@ -29,7 +30,7 @@ export const LEVELS = [
         O(0, 0, -6.5), O(1, 0, -4.5), O(0, -8, 0), O(1, 8, 0), M(0, -5, -6), M(1, 5, -6), M(0, 5, 5)] }],
   },
   {
-    id: 'forgotten_gardens', name: 'Forgotten Gardens', kind: 'rounds', relic: true, portals: true,
+    id: 'forgotten_gardens', kind: 'rounds', relic: true, portals: true,
     // second portal pair: north-south apertures either side of the conservatory; the fountain is a solid centrepiece
     portalsNS: GARDEN_NS_PORTALS, solids: [{ x: 0, z: 0, r: 1.25 }],
     start: [-8.2, 0], facing: [-1, 0], exit: [0, -6.6],
@@ -44,7 +45,7 @@ export const LEVELS = [
     ],
   },
   {
-    id: 'catacombs', name: 'Catacombs', kind: 'rounds', relic: true, walls: true,
+    id: 'catacombs', kind: 'rounds', relic: true, walls: true,
     start: [0, 6.2], facing: [0, -1], exit: [0, -6.6],
     rounds: [
       { spawns: [W(1, 0, -5.5), W(1, -1.2, -4.2), W(1, 1.2, -4.2), W(0, -7, 2), W(0, 7, 2)] },
@@ -58,18 +59,20 @@ export const LEVELS = [
     ],
   },
   {
-    id: 'last_ward', name: 'The Last Ward', kind: 'wards', relic: true,
+    id: 'last_ward', kind: 'wards', relic: true,
     start: [0, 6.2], facing: [0, -1], exit: [0, -6.6],
   },
   {
-    id: 'hollow_grounds', name: 'Hollow Grounds', kind: 'souls', relic: true,
+    id: 'hollow_grounds', kind: 'souls', relic: true,
     start: [0, 5.5], facing: [0, -1], exit: [0, 0],
   },
   {
-    id: 'bell_tower', name: 'The Bell Tower', kind: 'boss', relic: false,
+    id: 'bell_tower', kind: 'boss', relic: false,
     start: [0, 5.8], facing: [0, -1], exit: [0, 0],
   },
 ];
+// Display names live in ui.json ("levels"), so they can be edited without touching level data.
+for (const lv of LEVELS) Object.defineProperty(lv, 'name', { get: () => copy.levels[lv.id], enumerable: true });
 
 // Living = 0, Spirit = 1. Center x,z and full width/height.
 export const CATACOMB_WALLS = [

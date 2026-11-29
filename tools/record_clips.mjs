@@ -125,7 +125,7 @@ function setupClip(page) {
     const G = window.__GS;
     G.startGame();
     G.clearEnemies();
-    ['intro', 'cross', 'wisp', 'final'].forEach(id => G.S.notes.add(id));
+    G.skipTips();
     G.S.spawnClock = 1e9;
     G.S.hitStop = 0;
     document.body.classList.remove('menu');

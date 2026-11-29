@@ -282,10 +282,11 @@
     const maxTicks = Math.min(timeBudget, opts.maxSeconds || 1e9) * 60;
 
     function boot() {
+      S.botInput = brain.input;            // first, so the run starts as a bot run: story scenes and cutscenes skip themselves
       G.setNextSeed(params.seed >>> 0);
       if (opts.tier != null) G.setTier(opts.tier);
       G.startGame({ mode: 'night' });
-      ['intro', 'cross', 'wisp', 'moth', 'bloom', 'choir', 'bell'].forEach(k => S.notes.add(k));
+      G.skipTips('all');
       if (opts.levelId) G.loadLevel(opts.levelId);
       S.botInput = brain.input;
     }

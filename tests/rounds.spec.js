@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => { await boot(page); });
 const night = page => page.evaluate(() => {
   const G = window.__GS;
   G.startGame({ mode: 'night' });
-  ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id));
+  G.skipTips();
 });
 const sim = (page, dt, n = 1) => page.evaluate(([d, k]) => window.__GS.stepSim(d, k), [dt, n]);
 const clearAll = page => page.evaluate(() => window.__GS.clearEnemies());
@@ -120,7 +120,7 @@ test('authored spawns stay in bounds and at least 3 m from the player, wherever 
     const spots = [[0, 6.5], [-6, -2.5], [6, -1.5], [0, 0], [-9.6, -7.4], [9.6, 7.4], [-5, -5], [7, -6]];
     for (const [px, pz] of spots) for (let r = 0; r < 5; r++) {
       G.startGame({ mode: 'night' });
-      ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id));
+      G.skipTips();
       for (let k = 0; k < r; k++) { G.clearEnemies(); G.stepSim(0.01, 1); G.S.pos.set(px, pz); G.stepSim(0.01, 500); }
       if (r === 0) continue;                                 // Round 1 always spawns from the fixed start position
       for (const e of G.enemies) out.push({ d: e.pos.distanceTo(G.S.pos), inX: Math.abs(e.pos.x) <= T.arena.x, inZ: Math.abs(e.pos.y) <= T.arena.z });
@@ -143,7 +143,7 @@ test('restart during an intermission starts clean on Round 1 with no stale spawn
   await night(page);
   await clearAll(page);
   await sim(page, 0.01, 200);
-  await page.evaluate(() => { const G = window.__GS; G.startGame(); ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id)); });
+  await page.evaluate(() => { const G = window.__GS; G.startGame(); G.skipTips(); });
   await sim(page, 0.01, 600);
   expect(await dir(page)).toMatchObject({ round: 1, phase: 'active' });
   expect(await count(page, 'round_started')).toBe(1);
@@ -151,7 +151,7 @@ test('restart during an intermission starts clean on Round 1 with no stale spawn
 });
 
 test('Overtime (endless) has no director and no timer win: the run ends only when you fall', async ({ page }) => {
-  await page.evaluate(() => { const G = window.__GS; G.startGame({ mode: 'endless' }); ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id)); });
+  await page.evaluate(() => { const G = window.__GS; G.startGame({ mode: 'endless' }); G.skipTips(); });
   expect(await dir(page)).toMatchObject({ phase: 'idle' });
   expect(await count(page, 'round_started')).toBe(0);
   await page.evaluate(() => { window.__GS.S.timeLeft = 0.01; window.__GS.clearEnemies(); window.__GS.S.spawnClock = 1e9; });
@@ -162,7 +162,7 @@ test('Overtime (endless) has no director and no timer win: the run ends only whe
 test('OT-01 Overtime starts in the Old Churchyard, then rotates through every location without repeating back to back', async ({ page }) => {
   const seq = await page.evaluate(() => {
     const G = window.__GS; G.setNextSeed(1234); G.startGame({ mode: 'endless' });
-    ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id));
+    G.skipTips();
     const seen = [G.overtime.loc.id];
     for (let i = 0; i < 4000 && seen.length < 13; i++) {
       G.S.hp = 3; G.S.spawnClock = 1e9; G.clearEnemies(); G.stepSim(0.25, 1);
@@ -179,7 +179,7 @@ test('OT-01 Overtime starts in the Old Churchyard, then rotates through every lo
 test('OT-02 a shift clears the floor, moves you to the new start and grants a grace period; same seed gives the same order', async ({ page }) => {
   const run = () => page.evaluate(() => {
     const G = window.__GS; G.setNextSeed(77); G.startGame({ mode: 'endless' });
-    ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id));
+    G.skipTips();
     G.S.spawnClock = 1e9; G.S.hp = 3;
     const ids = [];
     let shifted = null;
@@ -202,7 +202,7 @@ test('OT-02 a shift clears the floor, moves you to the new start and grants a gr
 test('OT-03 spawns in an obstacle location never land inside a wall', async ({ page }) => {
   const bad = await page.evaluate(() => {
     const G = window.__GS; G.startGame({ mode: 'endless' });
-    ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id));
+    G.skipTips();
     G.setStage(G.LEVELS.find(l => l.id === 'catacombs'));
     let n = 0;
     for (let i = 0; i < 60; i++) { G.spawnEnemy(); }

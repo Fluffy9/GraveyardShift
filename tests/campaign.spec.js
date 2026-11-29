@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => { await boot(page); });
 async function quietNight(page) {
   await page.evaluate(() => {
     const G = window.__GS;
-    ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id));
+    G.skipTips();
     G.S.spawnClock = 1e9;
   });
 }
@@ -183,7 +183,7 @@ test('Night Shift R / pause restart replay the current court, not the whole nigh
   const before = await page.evaluate(() => {
     const G = window.__GS;
     G.startGame({ mode: 'night' });
-    ['intro', 'cross', 'wisp', 'moth', 'bloom', 'choir', 'bell'].forEach(id => G.S.notes.add(id));
+    G.skipTips('all');
     G.loadLevel('forgotten_gardens');
     G.campaign.relics = ['watch'];
     G.campaign.entry = { index: G.campaign.index, hp: 2, score: 400, relics: ['watch'], banished: 1, loot: G.campaign.entry.loot };
@@ -218,7 +218,7 @@ test('RETRY-01 retrying a court does not carry over the failed attempt\'s clock 
   const r = await page.evaluate(() => {
     const G = window.__GS;
     G.startGame({ mode: 'night' });
-    ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id));
+    G.skipTips();
     G.S.spawnClock = 1e9; G.S.hp = 99;
     const out = [];
     for (let i = 0; i < 3; i++) { G.S.invuln = 1; G.stepSim(1 / 30, 300); out.push(G.S.elapsed); G.retryLevel(); }

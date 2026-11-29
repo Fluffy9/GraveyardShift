@@ -72,7 +72,7 @@ test.describe('story', () => {
     await page.keyboard.press('Escape');
     await page.evaluate(() => {
       const G = window.__GS;
-      ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id));
+      G.skipTips();
       G.S.spawnClock = 1e9;
       for (let r = 0; r < 5; r++) { G.clearEnemies(); G.stepSim(0.01, 1); if (r < 4) G.stepSim(0.01, 500); }
       G.chooseRelic('flowers');
@@ -86,7 +86,7 @@ test.describe('story', () => {
 
   test('STORY-06 a won Night Shift plays the ending before the results', async ({ page }) => {
     await page.evaluate(() => { const G = window.__GS; G.startGame({ mode: 'night' }); G.story.skip(); G.loadLevel('bell_tower'); });
-    await page.evaluate(() => { const G = window.__GS; G.S.spawnClock = 1e9; ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id)); G.campaign.pending = 'clear'; G.stepSim(1 / 60, 2); });
+    await page.evaluate(() => { const G = window.__GS; G.S.spawnClock = 1e9; G.skipTips(); G.campaign.pending = 'clear'; G.stepSim(1 / 60, 2); });
     expect(await info(page)).toMatchObject({ id: 'ending', state: 'story' });
     await playThrough(page);
     expect(await page.evaluate(() => window.__GS.S.state)).toBe('won');
@@ -165,7 +165,7 @@ test('STORY-13 text effects: inline phrases animate per letter, markup never sho
 
 test('STORY-14 a phase change freezes for one auto-advancing Warden bark, then the fight resumes', async ({ page }) => {
   await boot(page, { story: true });
-  await page.evaluate(() => { const G = window.__GS; G.startGame({ mode: 'night' }); G.story.skip(); ['intro', 'cross', 'wisp'].forEach(i => G.S.notes.add(i)); G.loadLevel('bell_tower'); G.clearEnemies(); G.S.spawnClock = 1e9; G.campaign.boss.hp = 9;
+  await page.evaluate(() => { const G = window.__GS; G.startGame({ mode: 'night' }); G.story.skip(); G.skipTips(); G.loadLevel('bell_tower'); G.clearEnemies(); G.S.spawnClock = 1e9; G.campaign.boss.hp = 9;
     const b = G.campaign.boss; G.S.pos.set(b.pos.x - 4, b.pos.y); G.S.facing.set(1, 0); G.S.realm = 1 - b.realm; G.S.dashCd = 0; G.S.invuln = 0; G.cross(); G.stepSim(G.TUNING.dash.duration, 1); });
   expect(await info(page)).toMatchObject({ id: 'boss:phase2', state: 'story' });
   await expect(page.locator('#story .story-box.cine')).toBeVisible();

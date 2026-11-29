@@ -84,21 +84,21 @@ test('the last started mode is remembered across a reload', async ({ page }) => 
 test('game over: Enter replays the same shift, Esc (or the link) goes back to the select screen', async ({ page }) => {
   await openSelect(page);
   await page.keyboard.press('Enter');                    // Night Shift
-  await page.evaluate(() => { const G = window.__GS; ['intro', 'cross', 'wisp'].forEach(i => G.S.notes.add(i)); G.S.hp = 1; G.S.invuln = 0; G.addEnemy(G.S.pos.x, G.S.pos.y - 0.3, 0); G.stepSim(1 / 60, 5); });
+  await page.evaluate(() => { const G = window.__GS; G.skipTips(); G.S.hp = 1; G.S.invuln = 0; G.addEnemy(G.S.pos.x, G.S.pos.y - 0.3, 0); G.stepSim(1 / 60, 5); });
   expect(await state(page)).toBe('lost');
   await expect(page.locator('[data-res="modes"]')).toBeVisible();
   await page.waitForTimeout(650);                        // overlay input guard
   await page.keyboard.press('Enter');
   expect(await state(page)).toBe('playing');
   expect(await page.evaluate(() => window.__GS.S.mode)).toBe('night');
-  await page.evaluate(() => { const G = window.__GS; ['intro', 'cross', 'wisp'].forEach(i => G.S.notes.add(i)); G.S.hp = 1; G.S.invuln = 0; G.addEnemy(G.S.pos.x, G.S.pos.y - 0.3, 0); G.stepSim(1 / 60, 5); });
+  await page.evaluate(() => { const G = window.__GS; G.skipTips(); G.S.hp = 1; G.S.invuln = 0; G.addEnemy(G.S.pos.x, G.S.pos.y - 0.3, 0); G.stepSim(1 / 60, 5); });
   await page.waitForTimeout(650);                        // results ignore keys for 0.6 s so mashing can't skip them
   await page.keyboard.press('Escape');
   expect(await state(page)).toBe('select');
   await page.keyboard.press('Escape');
   expect(await state(page)).toBe('title');
   await page.evaluate(() => { const G = window.__GS; G.startGame({ mode: 'endless' }); G.S.hp = 0; });
-  await page.evaluate(() => { const G = window.__GS; G.S.hp = 1; G.S.invuln = 0; ['intro', 'cross', 'wisp'].forEach(i => G.S.notes.add(i)); G.addEnemy(G.S.pos.x, G.S.pos.y - 0.3, 0); G.stepSim(1 / 60, 5); });
+  await page.evaluate(() => { const G = window.__GS; G.S.hp = 1; G.S.invuln = 0; G.skipTips(); G.addEnemy(G.S.pos.x, G.S.pos.y - 0.3, 0); G.stepSim(1 / 60, 5); });
   await page.locator('[data-res="modes"]').click();     // clicks are deliberate: no delay needed
   expect(await state(page)).toBe('select');
 });
@@ -107,7 +107,7 @@ test('best scores are kept per mode', async ({ page }) => {
   await page.evaluate(() => { localStorage.setItem('gs_best', '900'); localStorage.removeItem('gs_best_night'); });
   await page.evaluate(() => {
     const G = window.__GS;
-    G.startGame({ mode: 'night' }); ['intro', 'cross', 'wisp'].forEach(i => G.S.notes.add(i));
+    G.startGame({ mode: 'night' }); G.skipTips();
     G.S.score = 1200; G.S.hp = 1; G.S.invuln = 0;
     G.addEnemy(G.S.pos.x, G.S.pos.y - 0.3, 0); G.stepSim(1 / 60, 5);
   });
@@ -139,7 +139,7 @@ test('layout sits on the pixel grid and fits the viewport', async ({ page }) => 
 test('the chain label never shows through a results screen', async ({ page }) => {
   await page.evaluate(() => {
     const G = window.__GS;
-    G.startGame({ mode: 'night' }); ['intro', 'cross', 'wisp'].forEach(i => G.S.notes.add(i));
+    G.startGame({ mode: 'night' }); G.skipTips();
     G.S.combo = 4; G.S.comboTimer = 3; G.stepSim(1 / 60, 1);
     for (let r = 0; r < 5; r++) { G.clearEnemies(); G.stepSim(0.01, 1); if (r < 4) G.stepSim(0.01, 500); }
   });
@@ -151,7 +151,7 @@ test('results panel: stats, NEW BEST flag, keyboard picks between the two button
   await page.evaluate(() => {
     localStorage.setItem('gs_best_night', '1000');
     const G = window.__GS;
-    G.startGame({ mode: 'night' }); ['intro', 'cross', 'wisp'].forEach(i => G.S.notes.add(i));
+    G.startGame({ mode: 'night' }); G.skipTips();
     G.S.score = 1500; G.finish(true);
   });
   expect(await page.evaluate(() => window.__GS.S.state)).toBe('won');
@@ -172,7 +172,7 @@ test('results panel fits the viewport without a NEW BEST flag when the score is 
   await page.evaluate(() => {
     localStorage.setItem('gs_best', '5000');
     const G = window.__GS;
-    G.startGame({ mode: 'endless' }); ['intro', 'cross', 'wisp'].forEach(i => G.S.notes.add(i));
+    G.startGame({ mode: 'endless' }); G.skipTips();
     G.S.score = 300; G.S.hp = 1; G.S.invuln = 0; G.addEnemy(G.S.pos.x, G.S.pos.y - 0.3, 0); G.stepSim(1 / 60, 5);
   });
   expect(await page.evaluate(() => window.__GS.S.state)).toBe('lost');

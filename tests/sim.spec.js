@@ -28,7 +28,7 @@ test('SIM-02 the same seed replays an identical run (positions, score, events)',
     const G = window.__GS;
     G.setNextSeed(seed);
     G.startGame();
-    ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id));   // no tutorial freezes
+    G.skipTips();   // no tutorial freezes
     for (let i = 0; i < 60 * 25; i++) {
       if (i === 90 || i === 400 || i === 900) { G.S.facing.set(i === 400 ? 1 : -1, -1); G.cross(); }
       G.stepSim(1 / 60);
@@ -143,7 +143,7 @@ test('SIM-09 live (non-manual) loop advances the sim in exact 1/60 s slices', as
   await page.evaluate(() => {
     const G = window.__GS;
     G.startGame();
-    ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id));
+    G.skipTips();
     G.S.spawnClock = 1e9; G.clearEnemies();
   });
   await page.waitForFunction(() => window.__GS.sim.tick() >= 20, null, { timeout: 30_000 });

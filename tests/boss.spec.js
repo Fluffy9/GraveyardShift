@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => {
     const G = window.__GS;
     G.startGame({ mode: 'night' });
-    ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id));
+    G.skipTips();
     G.loadLevel('bell_tower');
     G.clearEnemies(); G.S.spawnClock = 1e9; G.S.hp = 99;
   });
@@ -216,7 +216,7 @@ test('BOSS-14 on Dusk the first gear takes longer to fall, and a ring expands sl
   const gap = await page.evaluate(() => {
     const G = window.__GS, res = {};
     for (const t of [3, 1]) {
-      G.setTier(t); G.startGame({ mode: 'night' }); ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id)); G.loadLevel('bell_tower'); G.clearEnemies(); G.S.spawnClock = 1e9;
+      G.setTier(t); G.startGame({ mode: 'night' }); G.skipTips(); G.loadLevel('bell_tower'); G.clearEnemies(); G.S.spawnClock = 1e9;
       res['gear' + t] = G.campaign.gearCd;
     }
     G.setTier(3);
