@@ -8,12 +8,12 @@ import { director, roundsTotal } from './director.js';
 import { hudLine } from './campaign.js';
 import { overtime } from './overtime.js';
 import { TUNING } from './tuning.js';
-import { loot, bagCount } from './loot.js';
+import { loot, bagCount, ITEM_ORDER, useItem } from './loot.js';
 
 const $ = id => document.getElementById(id);
 export const hud = { hearts: $('hearts'), clock: $('clock'), phase: $('phase'), bar: $('barfill'), lantern: $('lanternbox'),
   realm: $('realm'), score: $('score'), combo: $('combo'), overlay: $('overlay'), note: $('note'), story: $('story'), cutscene: $('cutscene'), pops: $('pops'),
-  pause: $('pausebtn'), cross: $('crossbtn'), bag: $('bagbtn') };
+  pause: $('pausebtn'), cross: $('crossbtn'), bag: $('bagbtn'), items: $('itembar') };
 
 // ---------- overlays ----------
 let overlayAt = 0, overlayCls = '';
@@ -97,7 +97,7 @@ export function popup(pos, html, big) {
 }
 
 // ---------- per-frame HUD refresh (DOM is only touched when a value changes) ----------
-let lastHp = -1, lastSegs = -1, lastRealm = -1, lastBub = -1, lastBag = '';
+let lastItems = '', lastHp = -1, lastSegs = -1, lastRealm = -1, lastBub = -1, lastBag = '';
 const spr = name => `<span class="spr-${name}"></span>`;
 export function updateHud() {
   if (lastHp !== S.hp || lastBub !== loot.bubble) {
@@ -108,6 +108,8 @@ export function updateHud() {
   }
   const bag = `${copy.bag.button} ${bagCount()}`;
   if (bag !== lastBag) { lastBag = bag; hud.bag.textContent = bag; hud.bag.classList.toggle('on', !!bag); }
+  const held = ITEM_ORDER.map((id, i) => loot.inv[id] > 0 ? `<button type="button" class="it" data-use="${id}"><i>${i + 1}</i>${copy.items[id].name} <b>x${loot.inv[id]}</b></button>` : '').join('');
+  if (held !== lastItems) { lastItems = held; hud.items.innerHTML = held; }
   hud.clock.textContent = clockText();
   hud.phase.textContent = phaseLabel();
   const ready = S.dashCd <= 0 && S.dashRemaining <= 0;
@@ -123,3 +125,6 @@ export function updateHud() {
   hud.combo.textContent = fmt(copy.hud.chain, { n: S.combo });
   hud.combo.classList.toggle('show', S.combo > 1);
 }
+
+// tapping an item in the strip uses it (only while playing)
+hud.items?.addEventListener('click', e => { const b = e.target.closest('[data-use]'); if (b && S.state === 'playing') useItem(b.dataset.use); });

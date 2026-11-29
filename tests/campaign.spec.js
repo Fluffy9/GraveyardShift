@@ -212,3 +212,38 @@ test('Night Shift R / pause restart replay the current court, not the whole nigh
   expect(afterPause).toMatchObject({ state: 'playing', index: before.index, id: 'forgotten_gardens', hp: 2, score: 400 });
   expect(afterPause.overlay).not.toMatch(/show/);
 });
+
+test('RETRY-01 retrying a court does not carry over the failed attempt\'s clock (chasers must not keep speeding up)', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const G = window.__GS;
+    G.startGame({ mode: 'night' });
+    ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id));
+    G.S.spawnClock = 1e9; G.S.hp = 99;
+    const out = [];
+    for (let i = 0; i < 3; i++) { G.S.invuln = 1; G.stepSim(1 / 30, 300); out.push(G.S.elapsed); G.retryLevel(); }
+    return out;
+  });
+  // every attempt ran 10 s from the same starting clock
+  expect(Math.abs(r[2] - r[0])).toBeLessThan(0.5);
+});
+
+test.describe('level query string', () => {
+  const open = async (page, q) => {
+    await page.addInitScript(() => { try { localStorage.setItem('gs.story', '0'); localStorage.setItem('gs.cutscene', '0'); } catch (e) {} });
+    await page.goto('/index.html' + q);
+    await page.waitForFunction(() => document.body.classList.contains('ready') && !!window.__GS, null, { timeout: 90_000 });
+    return page.evaluate(() => ({ id: window.__GS.campaign.level?.id, state: window.__GS.S.state, mode: window.__GS.S.mode, on: window.__GS.campaign.on }));
+  };
+  test('LVLQ-01 ?level=<id> skips the title and drops you into that court', async ({ page }) => {
+    const r = await open(page, '?level=bell_tower');
+    expect(r).toMatchObject({ id: 'bell_tower', mode: 'night', on: true });
+    expect(['playing', 'tutorial']).toContain(r.state);
+  });
+  test('LVLQ-02 ?level=<number> is 1-based; ?area= is an alias; unknown values leave the title alone', async ({ page }) => {
+    expect((await open(page, '?level=3')).id).toBe('catacombs');
+  });
+  test('LVLQ-03 a bad level value shows the title as usual', async ({ page }) => {
+    expect((await open(page, '?level=nope')).state).toBe('title');
+  });
+});

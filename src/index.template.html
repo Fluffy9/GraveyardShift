@@ -167,6 +167,13 @@
     color: var(--ink); background: none; border: 0; -webkit-tap-highlight-color: transparent; text-shadow: var(--hs) var(--hs) 0 #120e1a; }
   #bagbtn.on { display: inline-block; }
   body.menu #bagbtn { display: none; }
+  /* Carried items, always in view: key number, name and count. Tap one on touch to use it. */
+  #itembar { position: absolute; left: var(--f); top: calc(var(--f) * 6); display: flex; flex-direction: column; gap: var(--hs); pointer-events: none; }
+  #itembar:empty { display: none; }
+  #itembar .it { display: flex; align-items: center; gap: calc(var(--f) * .6); padding: calc(var(--hs) * 1.5) var(--f); font: inherit; font-size: var(--f); color: var(--ink);
+    background: rgba(18, 14, 26, .6); border: var(--hs) solid #4a3a5e; text-transform: uppercase; pointer-events: auto; cursor: pointer; text-shadow: var(--hs) var(--hs) 0 #120e1a; }
+  #itembar .it i { font-style: normal; color: #c9a9d8; }
+  #itembar .it b { color: var(--amber, #f2b35a); }
   #hearts .bubpip { display: inline-block; width: calc(var(--hs) * 5); height: calc(var(--hs) * 5); margin-left: calc(var(--hs) * 2); vertical-align: middle; border-radius: 50%;
     border: var(--hs) solid #9fd8ff; background: rgba(159, 216, 255, .25); box-sizing: border-box; }
   .bag-row { width: 100%; justify-content: flex-start; text-align: left; gap: calc(var(--hs) * 4px); }
@@ -453,6 +460,7 @@
       <button id="pausebtn" type="button" aria-label="Pause"><span class="spr-btn_pause"></span><span class="pause-label">PAUSE</span></button>
       <button id="bagbtn" type="button" aria-label="Bag"></button>
     </div>
+    <div id="itembar" class="ingame" aria-label="Items"></div>
     <div id="score" class="ingame">000000</div>
     <div id="combo" class="ingame">CHAIN x2</div>
     <div id="bl" class="px-panel ingame">

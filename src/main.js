@@ -10,7 +10,7 @@ import { tickCampaignFx } from './campaignfx.js';
 import { S, world, isFrozen } from './state.js';
 import { spawnEnemy, spawnProjectile, removeEnemy } from './entities.js';
 import { update, startGame, restartRun, finish, cross, dismissTip, setNextSeed } from './game.js';
-import { campaign, chooseRelic, loadLevel, retryLevel, snapshot as campaignSnap } from './campaign.js';
+import { campaign, chooseRelic, levelIndex, loadLevel, retryLevel, snapshot as campaignSnap } from './campaign.js';
 import { overtime } from './overtime.js';
 import { cutsceneInfo, forceEndCutscene, setCutscenesOn } from './cutscene.js';
 import { tickStory, storyInfo, playScene, advanceStory, skipScene, setStoryOn, prefetchScene } from './story.js';
@@ -91,6 +91,12 @@ function stepManual(dt, sub = 4) { manual = true; for (let i = 0; i < sub; i++) 
   spawnEnemy({ wisp: true, realm: 1, pos: new THREE.Vector2(6, 1.5) });
   world.enemies.forEach(e => e.spawn = 0);
   showTitle();
+  // ?level=bell_tower (or ?level=6, 1-based) jumps straight into that court of Night Shift, skipping the title and opening cinematic
+  try {
+    const q = new URLSearchParams(location.search).get('level') ?? new URLSearchParams(location.search).get('area');
+    const i = q ? levelIndex(q) : -1;
+    if (i >= 0) startGame({ mode: 'night', level: i });
+  } catch (e) {}
   document.body.classList.add('ready');
   prefetchScene('intro');              // the opening cutscene, fetched while the player is on the title screen
   preloadMenuClips();

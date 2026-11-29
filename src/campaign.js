@@ -68,23 +68,24 @@ function enterLevel(saveEntry = true) {
   else if (lv.kind === 'wards') initWards();
   else if (lv.kind === 'souls') initSouls();
   else initBoss();
-  if (saveEntry) campaign.entry = { index: campaign.index, hp: S.hp, score: S.score, relics: [...campaign.relics], banished: S.banished, loot: snapshotLoot() };
+  if (saveEntry) campaign.entry = { index: campaign.index, hp: S.hp, score: S.score, relics: [...campaign.relics], banished: S.banished, elapsed: S.elapsed, loot: snapshotLoot() };
   showSet(lv.id);
   prefetchScene('after:' + lv.id);     // the cutscene that ends this stage, fetched while the player is busy
   emitEvent('level_started', { id: lv.id, index: campaign.index + 1 });
 }
 
-export function beginCampaign() {
-  campaign.on = true; campaign.index = 0; campaign.relics = [];
+// `start` (a level index) skips ahead for the ?level= link; the opening cinematic only plays from the first court.
+export function beginCampaign(start = 0) {
+  campaign.on = true; campaign.index = start; campaign.relics = [];
   S.hp = T.player.maxHp; S.score = 0; S.banished = 0;
   enterLevel(true);
-  playScene('intro');                  // the intro cinematic, or the same lines as a textbox when the clip can't play
+  if (!start) playScene('intro');      // the intro cinematic, or the same lines as a textbox when the clip can't play
 }
 export function retryLevel() {
   if (!campaign.on || !campaign.entry) return false;
   const e = campaign.entry;
   campaign.index = e.index; campaign.relics = [...e.relics];
-  S.hp = e.hp; S.score = e.score; S.banished = e.banished;
+  S.hp = e.hp; S.score = e.score; S.banished = e.banished; S.elapsed = e.elapsed ?? 0;   // the chaser speed ramp follows elapsed: a retry must not inherit the failed attempt's clock
   enterLevel(false);
   restoreLoot(e.loot);
   campaign.entry = e;
@@ -133,6 +134,7 @@ export function endCampaign() {
   setStage(null); clearWorld();
   showSet('old_churchyard');                                     // Overtime plays in the churchyard
 }
+export const levelIndex = q => { const n = +q; return Number.isInteger(n) && n >= 1 && n <= LEVELS.length ? n - 1 : LEVELS.findIndex(l => l.id === q); };
 export function loadLevel(id) {
   const i = LEVELS.findIndex(l => l.id === id);
   if (i < 0) return false;

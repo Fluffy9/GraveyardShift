@@ -104,7 +104,7 @@ export function startGame(opts) {
     dashCd: 0, dashRemaining: 0, invuln: 0, spawnClock: T.run.startSpawnClock, hitStop: 0, banished: 0, maxCombo: 0, crossed: false });
   S.pos.set(...T.player.startPos); S.facing.set(0, -1); S.dashHit.clear(); S.notes = new Set(); activeTip = null;
   emitEvent('run_started', { seed: S.seed, mode: S.mode });
-  if (S.mode === 'night') beginCampaign();
+  if (S.mode === 'night') beginCampaign(opts?.level > 0 ? opts.level : 0);
   else { endCampaign(); beginOvertime(); for (let i = 0; i < T.run.startGhosts; i++) spawnEnemy({ wisp: false, realm: 1 }); playScene('overtime'); }
   setOverlay(null); hideNote();
   updateHud();

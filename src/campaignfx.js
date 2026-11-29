@@ -192,6 +192,36 @@ on('boss_defeated', () => { wardenFx.dying = 0.0001; fxSparks(null, 0, 2.5, 0, {
 on('souls_banked', () => fxSparks(null, 0, 1.2, 0, { n: 30, color: 0x5ff0d8 }));
 on('ward_destroyed', e => { const w = campaign.wards[e.id]; if (w) fxSparks(null, w.x, 1.4, w.z, { n: 40, color: 0xff9a3c }); });
 
+// ---------- ward health bars ----------
+// A small billboarded bar over each pillar that has taken damage; it flashes whenever raiders chew on it.
+const wardBars = [];
+function wardBar(i) {
+  if (wardBars[i]) return wardBars[i];
+  const g = new THREE.Group(); g.visible = false; g.renderOrder = 50; scene.add(g);
+  const mk = (w, color, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.16), new THREE.MeshBasicMaterial({ color, transparent: true, depthTest: false, depthWrite: false })); m.position.z = z; m.renderOrder = 50 + z * 100; g.add(m); return m; };
+  const edge = mk(1.5, 0x120e1a, 0), back = mk(1.38, 0x3a2a44, 0.001), fill = mk(1.38, 0x6fe08a, 0.002);
+  return (wardBars[i] = { g, edge, back, fill, flash: 0 });
+}
+const _ok = new THREE.Color(0x6fe08a), _mid = new THREE.Color(0xf2b35a), _low = new THREE.Color(0xe0484f), _hit = new THREE.Color(0xffffff);
+function tickWardBars(dt, lv) {
+  const on = lv?.kind === 'wards';
+  const max = TUNING.campaign.wardHp;
+  wardBars.forEach(b => { if (b) b.g.visible = false; });
+  if (!on) return;
+  campaign.wards.forEach((w, i) => {
+    const b = wardBar(i), prev = wardSeen[i];
+    if (prev && w.hp < prev.hp) b.flash = 1;
+    b.flash = Math.max(0, b.flash - dt * 4);
+    if (!w.alive || w.hp >= max - 0.01) return;
+    const f = Math.max(0, Math.min(1, w.hp / max));
+    b.g.visible = true;
+    b.g.position.set(w.x, 2.6, w.z); b.g.quaternion.copy(camera.quaternion);
+    b.fill.scale.x = Math.max(0.001, f); b.fill.position.x = -0.69 * (1 - f);
+    const c = b.fill.material.color; c.copy(f > 0.5 ? _ok : f > 0.25 ? _mid : _low).lerp(_hit, b.flash * 0.7);
+    b.g.scale.setScalar(1.35 * (1 + b.flash * 0.15));
+  });
+}
+
 // ---------- per frame ----------
 let last = 0;
 const _dir = new THREE.Vector3();
@@ -210,6 +240,7 @@ export function tickCampaignFx(t) {
     ex.ring.scale.setScalar(1 + Math.sin(t * 3) * 0.06); ex.ring.material.opacity = 0.7 + Math.sin(t * 3) * 0.15;
   }
 
+  tickWardBars(dt, lv);
   // wards: model state follows health; sparks while a pillar is being hit
   if (lv?.kind === 'wards') campaign.wards.forEach((w, i) => {
     const state = !w.alive ? 'broken' : w.hp > 50 ? 'intact' : 'damaged';

@@ -199,3 +199,14 @@ test('LOOT-13 the bag panel fits inside the viewport on desktop, small windows a
     await page.evaluate(() => window.__GS.closeBag());
   }
 });
+
+test('BAG-HUD carried items are listed on screen with their key and count, and tapping one uses it', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => { const G = window.__GS; G.startGame({ mode: 'night' }); ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id)); G.grant('bellstone'); G.grant('bellstone'); G.stepSim(1 / 30, 2); });
+  const bar = page.locator('#itembar .it');
+  await expect(bar).toHaveCount(1);
+  await expect(bar.first()).toContainText('x2');
+  await bar.first().dispatchEvent('click');
+  await page.evaluate(() => window.__GS.stepSim(1 / 30, 2));
+  await expect(bar.first()).toContainText('x1');
+});
