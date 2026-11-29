@@ -135,7 +135,9 @@ function moveBoss(b, dt, phase) {
 // ---------- attacks ----------
 // ring: a shockwave expanding from (ox, oz) after a 0.85 s tell. strike: a slam on where you stood, live 0.85-1.05 s.
 // sweep: both lanterns as one rotating bar through him (phase 2+). Every attack belongs to the world you were in when called.
-const RING_TELL = 0.85, RING_LIFE = 4.6, STRIKE_LIFE = 1.2, STRIKE_R = 1.8;
+// Exported so the telegraphs (campaignfx/warden.js) draw exactly the windows that hurt.
+export const RING_TELL = 0.85, STRIKE_END = 1.05, STRIKE_R = 1.8;
+const RING_LIFE = 4.6, STRIKE_LIFE = 1.2;
 const ringSpeed = () => 6 * T.difficulty.ring;
 
 function pushSweep(b, phase) {
@@ -164,7 +166,7 @@ function attackHits(a, dt) {
     const along = dx * Math.cos(th) + dz * Math.sin(th), perp = -dx * Math.sin(th) + dz * Math.cos(th);
     return Math.abs(perp) < C.sweepHalf && Math.abs(along) < C.sweepLen && exposed(a.realm);
   }
-  return a.age >= RING_TELL && a.age <= 1.05 && Math.hypot(S.pos.x - a.x, S.pos.y - a.z) <= STRIKE_R && exposed(a.realm);
+  return a.age >= RING_TELL && a.age <= STRIKE_END && Math.hypot(S.pos.x - a.x, S.pos.y - a.z) <= STRIKE_R && exposed(a.realm);
 }
 const attackLife = a => (a.kind === 'ring' ? RING_LIFE : a.kind === 'sweep' ? T.campaign.sweepDelay + T.campaign.sweepLife : STRIKE_LIFE);
 
