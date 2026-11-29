@@ -34,7 +34,7 @@ function snippet(html, max = 40) {
   return line.length <= max ? line : line.slice(0, max).trim();
 }
 
-const MENU_TAB_IDS = ['pause', 'howto', 'controls', 'settings', 'credits'];
+const MENU_TAB_IDS = ['pause', 'bag', 'howto', 'controls', 'settings', 'credits'];
 
 module.exports = {
   copy,

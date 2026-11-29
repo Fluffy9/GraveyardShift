@@ -21,7 +21,7 @@ import { director } from './director.js';
 import { LEVEL1 } from './levels/level1.js';
 import { TUNING } from './tuning.js';
 import { setTier, currentTier, TIERS } from './difficulty.js';
-import { saveTier, loadBest, saveBest } from './progress.js';
+import { saveTier, loadTier, loadBest, saveBest } from './progress.js';
 import { clock, createStepper } from './sim/clock.js';
 import { createRng, seedRun } from './sim/rng.js';
 import { on, history } from './sim/events.js';
@@ -83,6 +83,7 @@ function stepManual(dt, sub = 4) { manual = true; for (let i = 0; i < sub; i++) 
 (async () => {
   applyShellCopy();
   await Promise.all([loadAll(), Sfx.preloadMusic()]);
+  setTier(loadTier());                  // the remembered difficulty (Dusk for a new player)
   try { const q = new URLSearchParams(location.search).get('tier'); if (q) { setTier(q); saveTier(+q); } } catch (e) {}   // ?tier=1..5 (default 3 = live numbers)
   buildLevel(); buildPlayer(); buildSets();
   // title scene: a few idle ghosts for vibes

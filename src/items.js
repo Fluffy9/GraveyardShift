@@ -92,10 +92,11 @@ export const ITEM_IDS = Object.keys(ITEMS);
 // ---------- world pickups ----------
 // Each hovers, turns and glows; `fire()` is the collect pop (grows a little and vanishes over 0.3 s; the game removes the object after).
 // Demo mode re-collects every 2.5 s for previews and then lets it reappear.
-function pickup(name, model, { y = 0.32, spin = 1.2, shadowR = 0.16, extra } = {}) {
+function pickup(name, model, { y = 0.32, spin = 1.2, shadowR = 0.16, extra, tint } = {}) {
   return { name,
     build(get, phase = 0, { demo = false } = {}) {
       const root = new THREE.Group(), s = shot(demo, 0.3), hover = pivot(root, 0, y, 0), body = pivot(hover, 0, 0, 0); body.add(get(model));
+      if (tint) body.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color?.set(tint.color); o.material.emissive?.set(tint.glow); } });   // own materials, so the model it borrows keeps its colours
       const gl = glows(body); shadow(root, shadowR); const ex = extra?.(body, hover, get);
       return { root, fire: s.fire, tick(t) { t += phase; const { age, d } = s.at(t);
         hover.position.y = y + Math.sin(t * 2) * 0.05; body.rotation.y = t * spin;
@@ -110,6 +111,8 @@ export const PICKUPS = {
   hourglass: pickup('Stillwater', 'pickup_hourglass', { spin: 0.6, extra: () => ({ tick(t, body) {
     const c = (t / 4) % 1, k = Math.floor(t / 4), e = c > 0.8 ? (c - 0.8) / 0.2 : 0;
     body.rotation.z = Math.PI * (k + e * e * (3 - 2 * e)); } }) }),
+  // Fleet Foot (hard tiers): the soul-draw model tinted green-white, quick to spin
+  swift: pickup('Fleet Foot', 'pickup_magnet', { spin: 2.4, tint: { color: 0x8affc1, glow: 0x2fd68a }, extra: () => ({ tick(t, b) { b.rotation.z = Math.sin(t * 3) * 0.2; } }) }),
   parcel: pickup('Parcel', 'pickup_parcel', { y: 0.26, extra: () => ({ tick(t, body) {
     const c = (t / 3) % 1, w = c < 0.25 ? Math.sin(c / 0.25 * Math.PI * 3) * (1 - c / 0.25) : 0;
     body.rotation.z = w * 0.18; body.scale.set(1 + w * 0.04, 1 - w * 0.04, 1 + w * 0.04); } }) }),

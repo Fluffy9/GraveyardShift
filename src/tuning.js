@@ -71,15 +71,16 @@ const BASE_DEF = Object.freeze({
     unstick: 1.5,
   }),
   // multipliers set by the active difficulty tier (all 1 at the default tier)
-  difficulty: Object.freeze({ tier: 3, count: 1, wardDps: 1, wardSpeed: 1, bossCd: 1, loot: 1 }),
+  difficulty: Object.freeze({ tier: 3, count: 1, wardDps: 1, wardSpeed: 1, bossCd: 1, loot: 1, bossAdds: 1, ring: 1, gears: 1 }),
   // found items and world pickups (src/loot.js). Drops come from banished ghosts in Night Shift, rolled on their own rng stream.
   items: Object.freeze({
     cap: 3,                                                  // of each item
     pickupLife: 14, pickupFade: 3, pickupRadius: 0.85,
     drop: Object.freeze({ base: 0.03, pity: 0.006,           // chance per banish = (base + pity) x tier loot; pity grows on every miss
-      weights: Object.freeze({ heart: 3, shield: 2, hourglass: 2, magnet: 2, parcel: 6 }),
+      weights: Object.freeze({ heart: 3, shield: 2, hourglass: 2, magnet: 2, parcel: 6, swift: 0 }),
       parcel: Object.freeze({ lure_paper: 5, lure_brass: 3, lure_spirit: 1, spellbook: 2, bellstone: 1.5 }) }),
     hourglass: Object.freeze({ time: 3 }),                   // seconds the active realm's ghosts and shots stand still
+    swift: Object.freeze({ time: 12, dist: 1.35, cd: 0.6 }),     // Fleet Foot (hard tiers): the dash goes further and recharges faster for this long
     magnet: Object.freeze({ time: 4, speed: 9 }),            // seconds loose souls fly to you
     lure: Object.freeze({ maxActive: 2, contact: 0.7, dps: 1, offset: 0.9,   // hp is in ghost-seconds of biting; range is how far ghosts notice it
       lure_paper: Object.freeze({ hp: 3, range: 6 }), lure_brass: Object.freeze({ hp: 8, range: 8 }), lure_spirit: Object.freeze({ hp: 16, range: 11 }) }),

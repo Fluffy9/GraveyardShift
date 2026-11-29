@@ -36,8 +36,8 @@ const WAVE = [
   { n: 46, size: 7, gap: 1.5, intra: 0.16, speed: 2.0, dps: 9 },
 ];
 
-export const cdMul = () => campaign.relics.includes('watch') ? T.campaign.relicWatch : 1;
-export const distMul = () => campaign.relics.includes('key') ? T.campaign.relicKey : 1;
+export const cdMul = () => (campaign.relics.includes('watch') ? T.campaign.relicWatch : 1) * (loot.swift > 0 ? T.items.swift.cd : 1);
+export const distMul = () => (campaign.relics.includes('key') ? T.campaign.relicKey : 1) * (loot.swift > 0 ? T.items.swift.dist : 1);
 export const speedBonus = () => campaign.level?.kind === 'souls'
   ? T.campaign.soulSpeed * Math.min(campaign.souls.carried, T.campaign.soulSpeedCap) : 0;
 
@@ -173,7 +173,7 @@ function initSouls() {
 }
 function initBoss() {
   campaign.boss = { hp: T.campaign.bossHp, realm: 1, cd: 2, hitThisDash: false, pos: new THREE.Vector2(0, 0), vel: new THREE.Vector2(), mode: 'patrol', modeT: 0, wp: 0, n: 0, corner: 0, target: null, ringed: false, swept: false, decoys: [], flipT: T.campaign.bossFlip, flipTold: false };
-  campaign.attacks = []; campaign.gears = []; campaign.gearCd = T.campaign.gear.every[0];
+  campaign.attacks = []; campaign.gears = []; campaign.gearCd = T.campaign.gear.every[0] * T.difficulty.gears;
   for (let i = 0; i < 4; i++) spawnEnemy({ wisp: false, realm: i % 2, pos: new THREE.Vector2(Math.cos(i) * 4, Math.sin(i) * 3) });
 }
 
@@ -372,7 +372,7 @@ function moveBoss(b, dt, phase) {
     if (b.modeT <= 0) {
       b.mode = 'away'; b.modeT = C.bossAway[phase] || 5; campaign.attacks = []; campaign.gearCd = Math.min(campaign.gearCd, 0.6);
       const room = Math.max(0, Math.round(4 * T.difficulty.count) - world.enemies.length);
-      for (let i = 0; i < Math.min(C.awayGhosts, room); i++) spawnEnemy({ wisp: false, realm: i % 2, pos: new THREE.Vector2(Math.cos(i * 2.1 + 1) * 5, Math.sin(i * 2.1 + 1) * 3.5) });
+      for (let i = 0; i < Math.min(Math.round(C.awayGhosts * T.difficulty.bossAdds * T.difficulty.count), room); i++) spawnEnemy({ wisp: false, realm: i % 2, pos: new THREE.Vector2(Math.cos(i * 2.1 + 1) * 5, Math.sin(i * 2.1 + 1) * 3.5) });
       emitEvent('boss_move', { mode: 'away' });
     }
   } else if (b.mode === 'away') {
@@ -405,7 +405,7 @@ function tickBoss(dt) {
   moveBoss(b, dt, phase);
   let gearHurt = false;
   if (b.mode !== 'rage') campaign.gearCd -= dt;
-  if (campaign.gearCd <= 0) { spawnGear(); campaign.gearCd = (b.mode === 'away' ? C.gear.awayEvery : C.gear.every[phase] * T.difficulty.bossCd); }
+  if (campaign.gearCd <= 0) { spawnGear(); campaign.gearCd = (b.mode === 'away' ? C.gear.awayEvery : C.gear.every[phase] * T.difficulty.bossCd) * T.difficulty.gears; }
   for (const g of campaign.gears) { g.age += dt; if (!g.landed && g.age >= C.gear.fall && landGear(g)) gearHurt = true; }
   campaign.gears = campaign.gears.filter(g => g.age < C.gear.fall + C.gear.linger);
   if (phase === 2 && !bossIntangible(b)) {                    // phase 3: he changes worlds on his own, with a tell first
@@ -423,7 +423,7 @@ function tickBoss(dt) {
       b.mode = 'charge'; b.modeT = C.bossCharge; b.target = C.bossCorners[b.corner++ % C.bossCorners.length];
       emitEvent('boss_move', { mode: 'charge', x: b.target[0], z: b.target[1] });
     }
-    const addCap = Math.round(4 * T.difficulty.count);
+    const addCap = Math.max(1, Math.round(4 * T.difficulty.count * T.difficulty.bossAdds));
     if (world.enemies.length < addCap) {
       const room = Math.min(addCap, addCap + 3 - world.enemies.length);
       // from phase 2 the Warden calls a Bell Imp (one at a time) to ring shockwaves while it attacks
@@ -434,8 +434,8 @@ function tickBoss(dt) {
   for (const a of campaign.attacks) {
     a.age += dt;
     if (a.kind === 'ring') {
-      if (a.age > 0.85) a.r += 6 * dt;
-      const prev = a.r - 6 * dt;
+      if (a.age > 0.85) a.r += 6 * T.difficulty.ring * dt;
+      const prev = a.r - 6 * T.difficulty.ring * dt;
       const dist = Math.hypot(S.pos.x - a.ox, S.pos.y - a.oz);
       if (!a.hit && a.age > 0.85 && dist <= a.r + 0.4 && dist >= prev - 0.4 && S.realm === a.realm && S.invuln <= 0 && S.dashRemaining <= 0) {
         a.hit = true; return 'hurt';

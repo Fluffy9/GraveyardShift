@@ -64,7 +64,7 @@ test('LOOT-04 drops are deterministic per seed and scale with the tier', async (
   const a = await run(3, 1234), b = await run(3, 1234), dusk = await run(1, 1234), dead = await run(5, 1234);
   expect(a).toEqual(b);
   expect(a.length).toBeGreaterThan(15); expect(a.length).toBeLessThan(90);          // roughly 1 in 10
-  expect(dusk.length).toBeGreaterThan(dead.length);
+  expect(dead.length).toBeGreaterThan(dusk.length);          // hard tiers drop more (and Fleet Foot only appears there)
   for (const k of ['heart', 'parcel']) expect(a.some(x => x.startsWith(k))).toBe(true);
 });
 
@@ -209,4 +209,31 @@ test('BAG-HUD carried items are listed on screen with their key and count, and t
   await bar.first().dispatchEvent('click');
   await page.evaluate(() => window.__GS.stepSim(1 / 30, 2));
   await expect(bar.first()).toContainText('x1');
+});
+
+test('BAG-PAUSE the pause menu has a BAG tab listing items; picking one resumes play and uses it', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => { const G = window.__GS; G.startGame({ mode: 'night' }); ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id)); G.grant('bellstone', 2); G.stepSim(1 / 30, 2); G.S.state = 'playing'; });
+  await page.keyboard.press('KeyP');
+  await page.locator('[data-tab="bag"]').click();
+  const row = page.locator('.menu-pane [data-use="bellstone"]');
+  await expect(row).toContainText('2/');
+  await row.click();
+  expect(await page.evaluate(() => ({ s: window.__GS.S.state, n: window.__GS.loot.inv.bellstone }))).toEqual({ s: 'playing', n: 1 });
+});
+
+test('SWIFT-01 Fleet Foot only drops on the hard tiers and boosts the dash for a while', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const G = window.__GS, w = {};
+    for (const t of [1, 3, 4, 5]) { G.setTier(t); w[t] = G.TUNING.items.drop.weights.swift; }
+    G.setTier(4); G.startGame({ mode: 'night' }); ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id)); G.clearEnemies(); G.S.spawnClock = 1e9; G.S.hp = 99;
+    G.S.pos.set(0, 0); G.S.facing.set(1, 0); G.cross(); G.stepSim(1 / 60, 20); const plain = G.S.pos.x; G.stepSim(1 / 60, 90);
+    G.loot.swift = 5; G.S.pos.set(-5, 0); G.S.dashCd = 0; G.S.facing.set(1, 0); G.cross(); const cd = G.S.dashCd; G.stepSim(1 / 60, 20); const fast = G.S.pos.x + 5;
+    G.setTier(3);
+    return { w, plain, fast, cd };
+  });
+  expect(r.w).toEqual({ 1: 0, 3: 0, 4: 2, 5: 3 });
+  expect(r.fast).toBeGreaterThan(r.plain * 1.2);
+  expect(r.cd).toBeLessThan(0.8);
 });

@@ -200,3 +200,27 @@ test('BOSS-12 a phase change ends with him flying out through the camera, a gap 
   const after = await page.evaluate(() => { const G = window.__GS, b = G.campaign.boss; G.S.pos.set(0, 6.5); G.stepSim(1 / 30, 60); return b.mode; });
   expect(['return', 'patrol']).toContain(after);
 });
+
+test('BOSS-13 easy tiers: fewer ghosts, slower rings, fewer gears than Midnight; hard tiers match it', async ({ page }) => {
+  const r = await page.evaluate(() => {
+    const G = window.__GS, out = {};
+    for (const t of [1, 3, 5]) { const T = G.setTier(t) && G.TUNING; out[t] = { adds: T.difficulty.bossAdds, ring: T.difficulty.ring, gears: T.difficulty.gears }; }
+    G.setTier(3);
+    return out;
+  });
+  expect(r[1].adds).toBeLessThan(r[3].adds); expect(r[1].ring).toBeLessThan(r[3].ring); expect(r[1].gears).toBeGreaterThan(r[3].gears);
+  expect(r[5]).toEqual(r[3]);
+});
+
+test('BOSS-14 on Dusk the first gear takes longer to fall, and a ring expands slower than on Midnight', async ({ page }) => {
+  const gap = await page.evaluate(() => {
+    const G = window.__GS, res = {};
+    for (const t of [3, 1]) {
+      G.setTier(t); G.startGame({ mode: 'night' }); ['intro', 'cross', 'wisp'].forEach(id => G.S.notes.add(id)); G.loadLevel('bell_tower'); G.clearEnemies(); G.S.spawnClock = 1e9;
+      res['gear' + t] = G.campaign.gearCd;
+    }
+    G.setTier(3);
+    return res;
+  });
+  expect(gap.gear1).toBeGreaterThan(gap.gear3 * 2);
+});

@@ -22,7 +22,7 @@ export const ITEM_ORDER = ['lure_paper', 'lure_brass', 'lure_spirit', 'spellbook
 const isLure = id => id.startsWith('lure_');
 const emptyInv = () => Object.fromEntries(ITEM_ORDER.map(k => [k, 0]));
 
-export const loot = { inv: emptyInv(), bubble: 0, freeze: 0, magnet: 0, pickups: [], lures: [], turrets: [], pity: 0 };
+export const loot = { inv: emptyInv(), bubble: 0, freeze: 0, magnet: 0, swift: 0, pickups: [], lures: [], turrets: [], pity: 0 };
 // set by game.js: walk(from, to, realm) -> Vector2 obeying walls; popup(pos, html); toast(html, secs)
 export const hooks = { walk: (a, b) => b, popup: () => {}, toast: () => {} };
 
@@ -53,13 +53,13 @@ export function soakHit() {
 function dispose(list) { for (const x of list) group.remove(x.node); list.length = 0; }
 export function resetLoot(seed = 1) {
   dispose(loot.pickups); dispose(loot.lures); dispose(loot.turrets);
-  loot.inv = emptyInv(); loot.bubble = 0; loot.freeze = 0; loot.magnet = 0; loot.pity = 0; nextId = 1;
+  loot.inv = emptyInv(); loot.bubble = 0; loot.freeze = 0; loot.magnet = 0; loot.swift = 0; loot.pity = 0; nextId = 1;
   lootRng.seed(((seed >>> 0) ^ 0x51ed1007) >>> 0);
 }
-export function clearLootField() { dispose(loot.pickups); dispose(loot.lures); dispose(loot.turrets); loot.freeze = 0; loot.magnet = 0; }
+export function clearLootField() { dispose(loot.pickups); dispose(loot.lures); dispose(loot.turrets); loot.freeze = 0; loot.magnet = 0; loot.swift = 0; }
 export const snapshotLoot = () => ({ inv: { ...loot.inv }, bubble: loot.bubble });
 export function restoreLoot(s) {
-  dispose(loot.pickups); dispose(loot.lures); dispose(loot.turrets); loot.freeze = 0; loot.magnet = 0;
+  dispose(loot.pickups); dispose(loot.lures); dispose(loot.turrets); loot.freeze = 0; loot.magnet = 0; loot.swift = 0;
   loot.inv = s ? { ...s.inv } : emptyInv(); loot.bubble = s ? s.bubble : 0;
 }
 export const bagCount = () => ITEM_ORDER.reduce((n, k) => n + loot.inv[k], 0);
@@ -105,6 +105,7 @@ function collect(p) {
     case 'heart': if (S.hp >= T.player.maxHp) return false; S.hp += 1; hooks.popup(p.pos, L.heart, false); break;
     case 'shield': if (!giveBubble()) return false; hooks.popup(p.pos, L.shield, false); break;
     case 'magnet': loot.magnet = T.items.magnet.time; hooks.popup(p.pos, L.magnet, false); break;
+    case 'swift': loot.swift = T.items.swift.time; S.flash = 0.25; hooks.popup(p.pos, L.swift, true); break;
     case 'hourglass': loot.freeze = Math.max(loot.freeze, T.items.hourglass.time); S.flash = 0.3; hooks.popup(p.pos, L.hourglass, true); break;
     case 'parcel':
       if (loot.inv[p.item] >= T.items.cap) return false;
@@ -177,7 +178,7 @@ function pulseAt(t, radius, push, stun) {
 const _v = new THREE.Vector2();
 export function tickLoot(dt) {
   const I = T.items;
-  loot.freeze = Math.max(0, loot.freeze - dt); loot.magnet = Math.max(0, loot.magnet - dt);
+  loot.freeze = Math.max(0, loot.freeze - dt); loot.magnet = Math.max(0, loot.magnet - dt); loot.swift = Math.max(0, loot.swift - dt);
   for (const p of [...loot.pickups]) {
     p.life -= dt;
     if (p.life <= 0) { group.remove(p.node); loot.pickups.splice(loot.pickups.indexOf(p), 1); continue; }

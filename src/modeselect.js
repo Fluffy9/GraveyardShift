@@ -18,7 +18,7 @@ export const MODES = [
 
 let sel = 0;              // highlighted card index
 let touchArmed = -1;      // touch: card index tapped once (second tap starts)
-let tier = 3;             // chosen difficulty tier 1..5 (Night Shift only; remembered)
+let tier = 1;             // chosen difficulty tier 1..5 (Night Shift only; remembered)
 
 // ---------------------------------------------------------------- title
 const TITLE_HTML = () => {

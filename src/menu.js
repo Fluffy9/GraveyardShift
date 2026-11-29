@@ -3,6 +3,8 @@ import { isTouchUI } from './config.js';
 import { copy } from './copy.js';
 import { setOverlay } from './hud.js';
 import { Sfx } from './sfx.js';
+import { loot, ITEM_ORDER, useItem } from './loot.js';
+import { TUNING } from './tuning.js';
 
 let tab = 'pause';
 let howtoSlide = 0;
@@ -14,7 +16,7 @@ let restartFn = () => {};
 const clipStatus = new Map();
 let preloadStarted = false;
 
-const TABS = ['pause', 'howto', 'controls', 'settings', 'credits'];
+const TABS = ['pause', 'bag', 'howto', 'controls', 'settings', 'credits'];
 
 function volPct(v) { return Math.round(clamp01(v) * 100); }
 function clamp01(v) { return Math.max(0, Math.min(1, Number(v) || 0)); }
@@ -58,6 +60,18 @@ function pausePane() {
       <button type="button" class="menu-btn ghost kit-btn" data-action="restart">${m.restart}</button>
       <p class="tiny menu-hint">${isTouchUI() ? m.hintTc : m.hintKb}</p>
     </div>`;
+}
+
+// The bag, from the pause menu: every item with its count and what it does; using one resumes play first.
+function bagPane() {
+  const L = copy.bag;
+  const rows = ITEM_ORDER.map((id, i) => {
+    const n = loot.inv[id], it = copy.items[id];
+    return `<button type="button" class="kit-btn bag-row" data-use="${id}"${n ? '' : ' disabled'} data-desc="${it.desc || ''}">
+      <span class="bag-n">${i + 1}</span><span class="bag-txt">${it.name}</span><b class="bag-c">${n}/${TUNING.items.cap}</b></button>`;
+  }).join('');
+  const first = ITEM_ORDER.find(id => loot.inv[id] > 0) || ITEM_ORDER[0];
+  return `<p class="bag-desc" id="pbagdesc">${copy.items[first].desc || ''}</p><div class="res-actions bag-list">${rows}</div><p class="tiny menu-hint">${isTouchUI() ? L.hintTc : L.hintPause || L.hintTc}</p>`;
 }
 
 function howtoPane() {
@@ -128,6 +142,7 @@ function creditsPane() {
 }
 
 function pane() {
+  if (tab === 'bag') return bagPane();
   if (tab === 'howto') return howtoPane();
   if (tab === 'controls') return controlsPane();
   if (tab === 'settings') return settingsPane();
@@ -185,12 +200,15 @@ function bind() {
       refresh();
       return;
     }
+    const use = e.target.closest('[data-use]');
+    if (use) { const id = use.getAttribute('data-use'); if (loot.inv[id] > 0) { resumeFn(); useItem(id); } return; }
     const action = e.target.closest('[data-action]');
     if (!action) return;
     const kind = action.getAttribute('data-action');
     if (kind === 'resume') resumeFn();
     if (kind === 'restart') restartFn();
   });
+  overlay.addEventListener('mouseover', e => { const r = e.target.closest('[data-desc]'), d = document.getElementById('pbagdesc'); if (r && d) d.textContent = r.getAttribute('data-desc'); });
   overlay.addEventListener('input', e => {
     const el = e.target;
     if (!(el instanceof HTMLInputElement) || !el.dataset.vol) return;
