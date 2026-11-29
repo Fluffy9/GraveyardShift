@@ -48,7 +48,7 @@ export function lineSfx(L) { const f = boxFx(L); if (f.includes('rumble') || f.i
 export function boxHTML(L, { cine = false } = {}) {
   const sp = speakerOf(L), mood = L.mood ?? 'neutral', fxc = boxFx(L).map(f => ' fx-' + f).join('');
   return `<div class="kit-panel story-box${sp.avatar ? '' : ' no-face'}${cine ? ' cine' : ''}${fxc}" role="dialog" aria-live="polite" aria-label="${esc(sp.name || 'Narration')}">
-    ${sp.avatar ? `<span class="avatar st-face" data-mood="${mood}" style="background-position:${avatarPos(mood)}"></span>` : ''}
+    ${sp.avatar ? `<span class="avatar st-face${sp.sheet ? ' av-' + sp.sheet : ''}" data-mood="${mood}" style="background-position:${avatarPos(mood)}"></span>` : ''}
     <div class="st-body">
       ${sp.name ? `<div class="st-name">${esc(sp.name)}</div>` : ''}
       <div class="st-text"><span class="st-vis"></span><span class="st-hid">${esc(lineText(L))}</span></div>

@@ -170,7 +170,8 @@ test('STORY-14 a phase change freezes for one auto-advancing Warden bark, then t
   expect(await info(page)).toMatchObject({ id: 'boss:phase2', state: 'story' });
   await expect(page.locator('#story .story-box.cine')).toBeVisible();
   await expect(page.locator('#story .st-name')).toHaveText(/hollow warden/i);
-  await expect(page.locator('#story .st-face, #story .st-skip, #story .st-prompt')).toHaveCount(0);
+  await expect(page.locator('#story .st-skip, #story .st-prompt')).toHaveCount(0);
+  await expect(page.locator('#story .st-face.av-warden[data-mood="angry"]')).toBeVisible();   // his own avatar sheet
   await page.evaluate(() => window.__GS.stepSim(0.1, 50));                          // 5 s of game time with no input
   const after = await page.evaluate(() => ({ s: window.__GS.S.state, a: !!window.__GS.story.info(), m: window.__GS.campaign.boss.mode }));
   expect(after.a).toBe(false); expect(after.s).not.toBe('story'); expect(['flyout', 'away']).toContain(after.m);   // the bark ended by itself and he has left through the camera

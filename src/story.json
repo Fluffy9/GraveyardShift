@@ -10,7 +10,8 @@
     },
     "warden": {
       "name": "Hollow Warden",
-      "avatar": false
+      "avatar": true,
+      "sheet": "warden"
     }
   },
   "scenes": {
@@ -157,6 +158,7 @@
       "lines": [
         {
           "who": "warden",
+          "mood": "angry",
           "fx": "rumble",
           "text": "You {tremble:woke} my bell. Then let it {hot:toll}."
         }
@@ -167,6 +169,7 @@
       "lines": [
         {
           "who": "warden",
+          "mood": "serious",
           "fx": "shake",
           "text": "{ghost:Which of us} is the {flicker:real} one?"
         }
