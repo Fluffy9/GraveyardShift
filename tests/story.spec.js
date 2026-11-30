@@ -329,6 +329,16 @@ test.describe('music', () => {
     expect(await page.evaluate(() => window.__GS.sfx.musicState().scene)).toBe(false);
   });
 
+  test('MUS-03 a Night Shift opens with the chiptune under the intro (starting the run must not cut it), and the run score takes over after', async ({ page }) => {
+    await boot(page, { story: true, cutscene: true });
+    await page.evaluate(() => window.__GS.startGame({ mode: 'night' }));
+    expect(await page.evaluate(() => window.__GS.sfx.musicState())).toMatchObject({ run: true, scene: true, boss: false });
+    await expect.poll(() => page.evaluate(() => window.__GS.sfx.audioState().buses.scene), { timeout: 4000 }).toBeGreaterThan(0.4);
+    await page.evaluate(() => window.__GS.cutscene.end());
+    await expect.poll(() => page.evaluate(() => window.__GS.sfx.audioState().buses.scene), { timeout: 4000 }).toBeLessThan(0.01);
+    expect(await page.evaluate(() => window.__GS.sfx.audioState().buses.game)).toBeGreaterThan(0.9);
+  });
+
   test('MUS-02 the boss fight has its own theme: on when the Warden appears, off when he falls, back on after a retry', async ({ page }) => {
     const reqs = [];
     page.on('response', r => { if (r.url().endsWith('.ogg') && r.status() === 200) reqs.push(r.url().split('/').pop()); });

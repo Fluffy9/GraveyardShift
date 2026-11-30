@@ -36,17 +36,30 @@ function ensure() {
   bossG = ctx.createGain(); bossG.gain.value = 0; bossG.connect(musicGain);      // the Hollow Warden's theme
   return true;
 }
+const XFADE_MUSIC = 1.5, XFADE_TITLE = 0.7;
+// Move a gain to v over t seconds. Fading up follows sin, down follows cos, so a pair crossing over keeps constant power. A fade already heading
+// to the same target is left alone (applyVolumes runs on every state change and must not stretch it).
+function ramp(g, v, t) {
+  if (g._to === v) return;
+  g._to = v;
+  const now = ctx.currentTime, v0 = g.gain.value;
+  if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(now); else { g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(v0, now); }
+  if (t <= 0.2 || v0 === v) { g.gain.linearRampToValueAtTime(v, now + t); return; }
+  const n = 48, curve = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = i / (n - 1) * Math.PI / 2; curve[i] = v > v0 ? v0 + (v - v0) * Math.sin(x) : v + (v0 - v) * Math.cos(x); }
+  g.gain.setValueCurveAtTime(curve, now, t);
+}
 function applyVolumes() {
   if (!ensure()) return;
   master.gain.value = muted ? 0 : 1;
   sfxGain.gain.value = sfxVol;
-  const ramp = (g, v, t) => { g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setValueAtTime(g.gain.value, ctx.currentTime); g.gain.linearRampToValueAtTime(v, ctx.currentTime + t); };
   ramp(musicGain, muted ? 0 : musicVol, 0.15);
+  // Tracks hand over with equal-power crossfades (the old one falls as the new one rises), long enough to read as a transition, not a cut.
   const run = musicOn && !titleHold;                       // the run score waits while the title theme is held, so they never play together
-  ramp(gameG, run && !sceneOn && !bossOn ? 1 : 0, 0.2);
-  ramp(bossG, run && bossOn && !sceneOn ? 1 : 0, 0.5);
-  ramp(sceneG, run && sceneOn ? 0.5 : 0, 0.6);              // the chiptune is mastered hot: 0.5 sits it level with the run score
-  ramp(titleG, (titleWanted || titleHold) ? 1 : 0, 0.2);
+  ramp(gameG, run && !sceneOn && !bossOn ? 1 : 0, XFADE_MUSIC);
+  ramp(bossG, run && bossOn && !sceneOn ? 1 : 0, XFADE_MUSIC);
+  ramp(sceneG, run && sceneOn ? 0.5 : 0, XFADE_MUSIC);       // the chiptune is mastered hot: 0.5 sits it level with the run score
+  ramp(titleG, (titleWanted || titleHold) ? 1 : 0, XFADE_TITLE);
 }
 function tone(freq, dur, { type = 'square', vol = 0.15, slide = 0, delay = 0, attack = 0.005, dest } = {}) {
   if (!ensure() || muted) return;
@@ -109,13 +122,14 @@ function playTrack(name, restart) {
   const t = trackEl(name); if (!t || !ensure()) return;
   if (!t.wired) { try { ctx.createMediaElementSource(t.el).connect(name === 'boss' ? bossG : sceneG); t.wired = true; } catch (e) { return; } }
   clearTimeout(t.timer);
-  if (restart) { try { t.el.currentTime = 0; } catch (e) {} }
+  const bus = name === 'boss' ? bossG : sceneG;
+  if (restart && (t.el.paused || bus.gain.value < 0.05)) { try { t.el.currentTime = 0; } catch (e) {} }   // never jump the position of a track that is audible
   const kick = () => t.el.play().catch(() => {});
   kick(); if (t.el.readyState < 2) t.el.addEventListener('canplay', kick, { once: true });
 }
 function stopTrack(name) {
   const t = trk[name]; if (!t) return;
-  clearTimeout(t.timer); t.timer = setTimeout(() => { if (!(name === 'boss' ? bossOn : sceneOn)) t.el.pause(); }, 900);
+  clearTimeout(t.timer); t.timer = setTimeout(() => { if (!(name === 'boss' ? bossOn : sceneOn)) t.el.pause(); }, XFADE_MUSIC * 1000 + 300);
 }
 const SWAP_LEAD = 0.27, XFADE = 0.25, MAX_DRIFT = 0.03;
 let loops = null, loopsFailed = false, loopRealm = 0, swapBuf = null, pauseTimer = null;
@@ -368,7 +382,7 @@ export const Sfx = {
     fadeLoops(realm);
   },
   // test/debug hook
-  audioState() { return { g: ctx ? [musicGain.gain.value, gameG.gain.value, titleG.gain.value] : null, title: titleEl ? !titleEl.paused : false, loops: loopsUsable(), failed: loopsFailed, realm: loopRealm, swapReady: !!swapBuf, playing: !!loops && !loops.clean.el.paused, t: loops ? [loops.clean.el.currentTime, loops.spirit.el.currentTime] : null, gain: loops ? [loops.clean.g.gain.value, loops.spirit.g.gain.value] : null }; },
+  audioState() { return { g: ctx ? [musicGain.gain.value, gameG.gain.value, titleG.gain.value] : null, buses: ctx ? { game: gameG.gain.value, title: titleG.gain.value, scene: sceneG.gain.value, boss: bossG.gain.value } : null, els: { scene: trk.scene ? !trk.scene.el.paused : false, boss: trk.boss ? !trk.boss.el.paused : false }, title: titleEl ? !titleEl.paused : false, loops: loopsUsable(), failed: loopsFailed, realm: loopRealm, swapReady: !!swapBuf, playing: !!loops && !loops.clean.el.paused, t: loops ? [loops.clean.el.currentTime, loops.spirit.el.currentTime] : null, gain: loops ? [loops.clean.g.gain.value, loops.spirit.g.gain.value] : null }; },
   banish(combo) {
     const base = 523.25;
     tone(note(base, combo - 1), 0.25, { type: 'square', vol: 0.09 });
