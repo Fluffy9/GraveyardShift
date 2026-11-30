@@ -111,7 +111,7 @@ export function updateHud() {
     if (lastHp > S.hp) hud.hearts.classList.remove('shake'), void hud.hearts.offsetWidth, hud.hearts.classList.add('shake');
     lastHp = S.hp;
   }
-  const bag = `${copy.bag.button} ${bagCount()}`;
+  const bag = `${copy.bag.button} ${bagCount()}/${TUNING.items.cap}`;
   if (bag !== lastBag) { lastBag = bag; hud.bag.textContent = bag; hud.bag.classList.toggle('on', !!bag); }
   const held = ITEM_ORDER.map((id, i) => loot.inv[id] > 0 ? `<button type="button" class="it" data-use="${id}"><i>${i + 1}</i>${copy.items[id].name} <b>x${loot.inv[id]}</b></button>` : '').join('');
   if (held !== lastItems) { lastItems = held; hud.items.innerHTML = held; }

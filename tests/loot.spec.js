@@ -82,7 +82,7 @@ test('LOOT-05 a lantern decoy draws ghosts off the player and breaks when bitten
 
 test('LOOT-06 lanterns: tiers hold longer, two at a time, other-realm ghosts and shielded Choirs ignore them', async ({ page }) => {
   await arena(page, 'catacombs');
-  await page.evaluate(() => { const G = window.__GS; G.S.hp = 9; ['lure_paper', 'lure_brass', 'lure_spirit'].forEach(k => G.grant(k, 3)); });
+  await page.evaluate(() => { const G = window.__GS; G.S.hp = 9; ['lure_paper', 'lure_brass', 'lure_spirit'].forEach(k => G.grant(k)); });   // the bag holds three in total
   const ok = await page.evaluate(() => { const G = window.__GS; return [G.useItem('lure_paper'), G.useItem('lure_brass'), G.useItem('lure_spirit')]; });
   expect(ok).toEqual([true, true, false]);                                                                         // max two in play
   const hp = await page.evaluate(() => window.__GS.loot.lures.map(l => l.max));
@@ -217,7 +217,7 @@ test('BAG-PAUSE the pause menu has a BAG tab listing items; picking one resumes 
   await page.keyboard.press('KeyP');
   await page.locator('[data-tab="bag"]').click();
   const row = page.locator('.menu-pane [data-use="bellstone"]');
-  await expect(row).toContainText('2/');
+  await expect(row).toContainText('x2');
   await row.click();
   expect(await page.evaluate(() => ({ s: window.__GS.S.state, n: window.__GS.loot.inv.bellstone }))).toEqual({ s: 'playing', n: 1 });
 });
@@ -236,4 +236,64 @@ test('SWIFT-01 Fleet Foot only drops on the hard tiers and boosts the dash for a
   expect(r.w).toEqual({ 1: 0, 3: 0, 4: 2, 5: 3 });
   expect(r.fast).toBeGreaterThan(r.plain * 1.2);
   expect(r.cd).toBeLessThan(0.8);
+});
+
+test('BAG-CAP the bag holds 3 items in total; a parcel you have no room for stays on the floor', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const G = window.__GS; G.startGame({ mode: 'night' }); G.skipTips('all'); G.clearEnemies(); G.S.spawnClock = 1e9;
+    G.grant('lure_paper', 2); G.grant('spellbook', 2);                       // only one spellbook fits
+    const inv = { ...G.loot.inv };
+    G.S.pos.set(0, 0); const p = G.addPickup('parcel', 0, 0, G.S.realm, 'bellstone'); G.stepSim(1 / 60, 10);
+    const full = { bell: G.loot.inv.bellstone, left: G.loot.pickups.includes(p) };
+    G.useItem('lure_paper'); G.stepSim(1 / 60, 10);                          // room again: the parcel is picked up
+    return { inv, full, after: G.loot.inv.bellstone, total: Object.values(G.loot.inv).reduce((a, b) => a + b, 0) };
+  });
+  expect(r.inv).toMatchObject({ lure_paper: 2, spellbook: 1 });
+  expect(r.full).toEqual({ bell: 0, left: true });
+  expect(r.after).toBe(1); expect(r.total).toBe(3);
+});
+
+test('BAG-KEYS desktop: in the pause menu 1-5 place an item, and on the BAG tab arrows pick and Enter places', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => { const G = window.__GS; G.startGame({ mode: 'night' }); G.skipTips(); G.grant('lure_paper'); G.grant('spellbook'); G.stepSim(1 / 30, 2); G.S.state = 'playing'; });
+  await page.keyboard.press('KeyP');
+  await page.keyboard.press('Digit4');                                       // spellbook, from the PAUSE tab
+  expect(await page.evaluate(() => [window.__GS.S.state, window.__GS.loot.turrets.length, window.__GS.loot.inv.spellbook])).toEqual(['playing', 1, 0]);
+  await page.keyboard.press('KeyP');
+  await page.locator('[data-tab="bag"]').click();
+  expect(await page.evaluate(() => window.__GS.loot.preview)).toBe('lure_paper');   // the selected item's reach is previewed
+  await page.keyboard.press('Enter');
+  expect(await page.evaluate(() => [window.__GS.S.state, window.__GS.loot.lures.length, window.__GS.loot.preview])).toEqual(['playing', 1, null]);
+});
+
+test('ITEM-RANGE placed items show their reach on the floor, and the Spellbook clears its whole radius', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const G = window.__GS, T = G.TUNING.items; G.startGame({ mode: 'night' }); G.skipTips('all'); G.clearEnemies(); G.S.spawnClock = 1e9; G.S.hp = 99; G.S.invuln = 1e9;
+    G.S.pos.set(0, 0); G.grant('spellbook'); G.grant('lure_brass');
+    const near = G.addEnemy(1.5, 0, G.S.realm), edge = G.addEnemy(-(T.spellbook.radius - 0.4), 0, G.S.realm);
+    G.useItem('spellbook'); G.stepSim(1 / 60, 36);
+    const pushed = { near: near.pos.x, edge: edge.pos.x, stun: near.stun > 0 && edge.stun > 0 };
+    G.stepManual(1 / 60, 2);
+    const t = G.loot.turrets[0];
+    G.S.facing.set(0, 1); G.useItem('lure_brass'); G.stepManual(1 / 60, 2);
+    const l = G.loot.lures[0];
+    const world = a => { const v = a.getWorldScale(new a.scale.constructor()); return v.x; };
+    return { tArea: world(t.area), tR: T.spellbook.radius, lArea: world(l.area), lR: T.lure.lure_brass.range, ...pushed };
+  });
+  expect(r.tArea).toBeCloseTo(r.tR, 3); expect(r.lArea).toBeCloseTo(r.lR, 3);
+  expect(r.near).toBeGreaterThan(3); expect(r.edge).toBeLessThan(-5.6); expect(r.stun).toBe(true);
+});
+
+test('ITEM-BOTH turrets push and stun ghosts in both worlds', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const G = window.__GS; G.startGame({ mode: 'night' }); G.skipTips('all'); G.clearEnemies(); G.S.spawnClock = 1e9; G.S.hp = 99; G.S.invuln = 1e9;
+    G.S.pos.set(0, 0); G.S.realm = 0; G.grant('spellbook');
+    const same = G.addEnemy(2, 0, 0), other = G.addEnemy(-2, 0, 1);
+    G.useItem('spellbook'); G.stepSim(1 / 60, 36);
+    return { same: same.pos.x, other: other.pos.x, stun: same.stun > 0 && other.stun > 0 };
+  });
+  expect(r.same).toBeGreaterThan(3); expect(r.other).toBeLessThan(-3); expect(r.stun).toBe(true);
 });

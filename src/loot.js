@@ -1,7 +1,8 @@
 // Found items and world pickups for Night Shift.
 //   Pickups   dropped by banished ghosts: Heart, Ward Bubble, Soul Draw, Stillwater, Parcel (a found item). Realm-bound: you can only
 //             collect one while standing in its realm, the other realm shows a faint ring where it lies.
-//   Items     kept in the bag (3 of each): three decoy lanterns, the Spellbook turret and the Bellstone.
+//   Items     kept in the bag (3 in total, any mix): three decoy lanterns, the Spellbook turret and the Bellstone. Each placed
+//             item shows its reach as a ring on the floor; while you pick one in the bag a ring around you previews it.
 //   Bubble    absorbs the next hit (the Flowers relic and the Ward Bubble pickup).
 // Drops use their own rng stream (seeded from the run seed) so they never shift the gameplay sequence. Rigs and their motion come from
 // src/items.js. This module has no dependency on game.js / campaign.js (they call in); `hooks` carries the few things it needs back.
@@ -22,7 +23,7 @@ export const ITEM_ORDER = ['lure_paper', 'lure_brass', 'lure_spirit', 'spellbook
 const isLure = id => id.startsWith('lure_');
 const emptyInv = () => Object.fromEntries(ITEM_ORDER.map(k => [k, 0]));
 
-export const loot = { inv: emptyInv(), bubble: 0, freeze: 0, magnet: 0, swift: 0, pickups: [], lures: [], turrets: [], pity: 0 };
+export const loot = { inv: emptyInv(), bubble: 0, freeze: 0, magnet: 0, swift: 0, pickups: [], lures: [], turrets: [], pity: 0, preview: null };
 // set by game.js: walk(from, to, realm) -> Vector2 obeying walls; popup(pos, html); toast(html, secs)
 export const hooks = { walk: (a, b) => b, popup: () => {}, toast: () => {} };
 
@@ -63,6 +64,9 @@ export function restoreLoot(s) {
   loot.inv = s ? { ...s.inv } : emptyInv(); loot.bubble = s ? s.bubble : 0;
 }
 export const bagCount = () => ITEM_ORDER.reduce((n, k) => n + loot.inv[k], 0);
+export const bagFull = () => bagCount() >= T.items.cap;
+// How far an item reaches: a lantern's notice range, a turret's push radius.
+export const itemRange = id => (isLure(id) ? T.items.lure[id].range : T.items[id].radius);
 
 // ---------- entities ----------
 function entity(def, model, pos, realm, extra = {}) {
@@ -73,6 +77,66 @@ function entity(def, model, pos, realm, extra = {}) {
   node.position.set(pos.x, 0, pos.y); node.scale.setScalar(extra.scale || 1); group.add(node);
   return { id, model, pos: pos.clone(), realm, rig, node, ring, ...extra };
 }
+
+// ---------- range rings ----------
+// A thin ring at the item's reach plus a faint fill, in its world's colour. Lives in the item's node (scaled with it).
+// A summoning circle: rows of glyphs laid round the item, bright at the heart and fading to nothing at the reach.
+// Painted once per radius onto a canvas (white, tinted by the material) so it never reads as a boss warning ring.
+const AREA_EDGE = new THREE.RingGeometry(0.975, 1, 96), AREA_PLANE = new THREE.PlaneGeometry(2, 2);
+const GLYPH_PX = 40, GLYPH_ROW = 1.05, GLYPH_SIZE = 0.62, circleTex = new Map();
+function glyphAlphabet(rand) {                                  // 16 little strokes-on-a-3x3-grid marks, made once
+  const out = [];
+  for (let g = 0; g < 16; g++) {
+    const pts = [], n = 3 + Math.floor(rand() * 3);
+    for (let i = 0; i < n; i++) pts.push([Math.floor(rand() * 3) - 1, Math.floor(rand() * 3) - 1]);
+    out.push({ pts, dot: rand() < 0.4, ring: rand() < 0.25, bar: rand() < 0.3 });
+  }
+  return out;
+}
+function circleTexture(R) {
+  const key = Math.round(R * 2) / 2;
+  if (circleTex.has(key)) return circleTex.get(key);
+  let seed = 7;  const rand = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const alpha = glyphAlphabet(rand), size = Math.min(2048, Math.max(512, Math.round(2 * R * GLYPH_PX)));
+  const cv = document.createElement('canvas'); cv.width = cv.height = size;
+  const c = cv.getContext('2d'), ppm = size / (2 * R), mid = size / 2;
+  c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = c.fillStyle = '#fff';
+  const fade = rho => Math.max(0, 1 - Math.pow(rho / R, 1.35));
+  const circle = (rho, w) => { c.globalAlpha = Math.min(1, fade(rho) + 0.05); c.lineWidth = w; c.beginPath(); c.arc(mid, mid, rho * ppm, 0, Math.PI * 2); c.stroke(); };
+  circle(R * 0.985, 1.5);
+  for (let rho = R - GLYPH_ROW * 0.55, row = 0; rho > GLYPH_ROW * 0.9; rho -= GLYPH_ROW, row++) {
+    circle(rho + GLYPH_ROW * 0.5, 1.5); circle(rho - GLYPH_ROW * 0.5, 1.5);
+    const cell = GLYPH_SIZE * 1.25, count = Math.max(6, Math.floor(2 * Math.PI * rho / cell)), a0 = rand() * 6.28;
+    for (let i = 0; i < count; i++) {
+      const g = alpha[Math.floor(rand() * alpha.length)], th = a0 + i / count * Math.PI * 2, u = GLYPH_SIZE * ppm / 2;
+      c.save(); c.translate(mid + Math.cos(th) * rho * ppm, mid + Math.sin(th) * rho * ppm); c.rotate(th + Math.PI / 2);
+      c.globalAlpha = Math.min(1, fade(rho) * 1.1 + 0.04); c.lineWidth = 2.6;
+      c.beginPath(); g.pts.forEach(([x, y], k) => (k ? c.lineTo(x * u, y * u) : c.moveTo(x * u, y * u))); c.stroke();
+      if (g.dot) { c.beginPath(); c.arc(0, -u * 1.05, 2.6, 0, 7); c.fill(); }
+      if (g.ring) { c.beginPath(); c.arc(0, 0, u * 1.15, 0, 7); c.stroke(); }
+      if (g.bar) { c.beginPath(); c.moveTo(-u, u * 1.1); c.lineTo(u, u * 1.1); c.stroke(); }
+      c.restore();
+    }
+  }
+  const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4;
+  circleTex.set(key, tex); return tex;
+}
+function areaMesh(color, r = 6) {
+  const g = new THREE.Group();
+  const edge = new THREE.Mesh(AREA_PLANE, new THREE.MeshBasicMaterial({ color, map: circleTexture(r), transparent: true, opacity: 0.5, depthWrite: false }));
+  const fill = new THREE.Mesh(AREA_PLANE, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false })); fill.visible = false;
+  const wave = new THREE.Mesh(AREA_EDGE, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+  for (const m of [edge, fill, wave]) { m.rotation.x = -Math.PI / 2; m.renderOrder = 2; g.add(m); }
+  edge.position.y = 0.05; fill.position.y = 0.045; wave.position.y = 0.055;
+  g.userData = { edge, fill, wave };
+  return g;
+}
+function addArea(x, r) {
+  const a = areaMesh(x.realm ? COL.lavender : COL.amber, r);
+  a.scale.setScalar(r / x.node.scale.x); x.node.add(a); x.area = a; x.wave = -1;
+}
+// The bag preview: where the item would go and how far it would reach, while you choose.
+const preview = areaMesh(0xffffff); preview.visible = false; scene.add(preview);
 
 // A pickup left in the world. `item` is the bag item a Parcel holds.
 export function addPickup(kind, x, z, realm = S.realm, item = null) {
@@ -108,7 +172,7 @@ function collect(p) {
     case 'swift': loot.swift = T.items.swift.time; S.flash = 0.25; hooks.popup(p.pos, L.swift, true); break;
     case 'hourglass': loot.freeze = Math.max(loot.freeze, T.items.hourglass.time); S.flash = 0.3; hooks.popup(p.pos, L.hourglass, true); break;
     case 'parcel':
-      if (loot.inv[p.item] >= T.items.cap) return false;
+      if (bagFull()) { if (!p.fullShown) { p.fullShown = true; hooks.popup(p.pos, L.full, false); } return false; }
       loot.inv[p.item] += 1; hooks.popup(p.pos, fmt(L.got, { item: copy.items[p.item].name }), true); break;
   }
   emit(p.pos.x, 0.5, p.pos.y, { n: 16, color: COL.amber, speed: 2.5, up: 2.5, life: 0.6 });
@@ -124,18 +188,20 @@ export function useItem(id) {
     if (loot.lures.length >= I.lure.maxActive) { hooks.toast(copy.bag.tooMany, 1.5); return false; }
     const to = S.pos.clone().addScaledVector(S.facing, I.lure.offset), pos = hooks.walk(S.pos.clone(), to, S.realm);
     const L = entity(ITEMS[id], id, pos, S.realm, { hp: I.lure[id].hp, max: I.lure[id].hp, range: I.lure[id].range, scale: SCALE.lure });
+    addArea(L, I.lure[id].range);
     loot.lures.push(L);
     emit(pos.x, 0.5, pos.y, { n: 12, color: COL.amber, speed: 1.5, up: 2, life: 0.5 });
   } else {
     const k = id === 'spellbook' ? I.spellbook : I.bellstone;
     const t = entity(ITEMS[id], id, S.pos, S.realm, { opts: { demo: false }, scale: SCALE.turret, life: k.life, next: id === 'spellbook' ? 0.5 : 0.2 });
+    addArea(t, k.radius);
     loot.turrets.push(t);
   }
   loot.inv[id] -= 1; Sfx.drop(); emitEvent('item_used', { id, realm: S.realm });
   return true;
 }
 // test / bot helper
-export function grant(id, n = 1) { loot.inv[id] = Math.min(T.items.cap, (loot.inv[id] || 0) + n); }
+export function grant(id, n = 1) { loot.inv[id] = (loot.inv[id] || 0) + Math.max(0, Math.min(n, T.items.cap - bagCount())); }
 
 // ---------- lures ----------
 // The lure a ghost is drawn to: the nearest in its realm inside the lure's notice range (shielded Choirs ignore them).
@@ -162,16 +228,16 @@ export function hurtLure(l, amount) {
 // ---------- knockback (spellbook pulse, bellstone toll) ----------
 function pulseAt(t, radius, push, stun) {
   for (const e of world.enemies) {
-    if (e.realm !== t.realm || e.ward || e.spawn > 0 || e.dead) continue;
+    if (e.ward || e.spawn > 0 || e.dead) continue;       // turrets reach ghosts in both worlds
     const dx = e.pos.x - t.pos.x, dz = e.pos.y - t.pos.y, d = Math.hypot(dx, dz);
     if (d > radius) continue;
     const k = push * (0.45 + 0.55 * (1 - d / radius)), nx = d > 0.01 ? dx / d : 1, nz = d > 0.01 ? dz / d : 0;
     e.pos.copy(hooks.walk(e.pos.clone(), new THREE.Vector2(e.pos.x + nx * k, e.pos.y + nz * k), e.realm));
     e.stun = Math.max(e.stun || 0, stun); if (e.pulse) e.pulse = null;
   }
-  for (const b of world.projectiles) if (b.realm === t.realm && b.pos.distanceTo(t.pos) < radius) b.life = 0;
+  for (const b of world.projectiles) if (b.pos.distanceTo(t.pos) < radius) b.life = 0;
   for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; emit(t.pos.x + Math.cos(a) * 0.5, 0.3, t.pos.y + Math.sin(a) * 0.5, { n: 1, color: 0x5ff0d8, speed: 5, up: 0.4, life: 0.5, grav: 0, vx: Math.cos(a) * 4, vz: Math.sin(a) * 4 }); }
-  t.rig.fire();
+  t.rig.fire(); t.wave = 0;            // the range ring sends a wave out to its edge
 }
 
 // ---------- per-tick ----------
@@ -220,6 +286,8 @@ export function updateLootVisuals(dt, t) {
     l.rig.root.scale.setScalar(0.55 + 0.45 * Math.max(0.15, l.hp / l.max) + (l.hit > 0 ? 0.06 : 0));
   }
   for (const k of loot.turrets) { show(k); k.rig.tick(t); }
+  for (const x of [...loot.lures, ...loot.turrets]) tickArea(x, dt, t);
+  tickPreview(t);
   const b = loot.bubble > 0;
   bubbleMesh.visible = bubbleRim.visible = b;
   if (b) {
@@ -229,3 +297,27 @@ export function updateLootVisuals(dt, t) {
   }
 }
 const I3 = () => T.items.pickupFade;
+function tickArea(x, dt, t) {
+  if (!x.area) return;
+  const same = x.realm === S.realm, { edge, fill, wave } = x.area.userData;
+  const fading = x.life !== undefined ? Math.min(1, x.life / 0.6) : 1;                  // turrets fade out with their timer
+  if (x.born === undefined) x.born = t;
+  const ph = ((t * 0.22 + x.id * 0.37) % 1), beat = ph < 0.3 ? Math.sin(ph / 0.3 * Math.PI) : 0;   // swells for a moment every ~4.5 s
+  const show = Math.max(beat, 1 - (t - x.born) / 2.2, x.wave >= 0 ? 1 - x.wave : 0, 0.08);        // ...and when placed or when it fires
+  edge.material.opacity = (same || !isLure(x.model) ? 0.5 : 0.18) * Math.min(1, show) * fading; edge.rotation.z = t * 0.12 * (x.id % 2 ? 1 : -1);
+  if (x.wave >= 0) {                                                                     // a pulse: white ring running out to the edge
+    x.wave += dt / 0.35;
+    const k = Math.min(1, x.wave);
+    wave.scale.setScalar(Math.max(0.05, k)); wave.material.opacity = (same ? 0.8 : 0.25) * (1 - k);
+    if (x.wave >= 1) x.wave = -1;
+  } else wave.material.opacity = 0;
+}
+function tickPreview(t) {
+  const id = loot.preview && (S.state === 'bag' || S.state === 'paused') ? loot.preview : null;
+  preview.visible = !!id;
+  if (!id) return;
+  const r = itemRange(id), at = isLure(id) ? S.pos.clone().addScaledVector(S.facing, T.items.lure.offset) : S.pos;
+  const { edge } = preview.userData, c = S.realm ? COL.lavender : COL.amber;
+  edge.material.color.set(c); edge.material.opacity = 0.55; const m = circleTexture(r); if (edge.material.map !== m) { edge.material.map = m; edge.material.needsUpdate = true; } edge.rotation.z = t * 0.12;
+  preview.position.set(at.x, 0, at.y); preview.scale.setScalar(r);
+}

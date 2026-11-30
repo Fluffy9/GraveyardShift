@@ -12,6 +12,7 @@ import { cutsceneKey, skipCutscene } from './cutscene.js';
 import { openModeSelect, selectKey } from './modeselect.js';
 import { resultsKey } from './results.js';
 import { openBag, bagKey } from './inventory.js';
+import { pauseKey } from './menu.js';
 import { useItem, ITEM_ORDER } from './loot.js';
 
 window.addEventListener('keydown', e => {
@@ -34,6 +35,7 @@ window.addEventListener('keydown', e => {
     const dg = /^Digit([1-5])$/.exec(e.code); if (dg) useItem(ITEM_ORDER[+dg[1] - 1]);
   } else if (S.state === 'bag') { bagKey(e.code);
   } else if (S.state === 'paused') {
+    if (pauseKey(e.code)) return;                              // items: 1-5 anywhere, arrows + Enter on the BAG tab
     if (e.code === 'KeyP' || e.code === 'Escape' || e.code === 'Enter') resume();
     if (e.code === 'KeyR') restartRun();
   } else if (S.state === 'select') selectKey(e.code);

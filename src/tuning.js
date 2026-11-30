@@ -95,7 +95,7 @@ const BASE_DEF = Object.freeze({
   difficulty: Object.freeze({ tier: 3, count: 1, wardDps: 1, wardSpeed: 1, bossCd: 1, loot: 1, bossAdds: 1, ring: 1, gears: 1 }),
   // found items and world pickups (src/loot.js). Drops come from banished ghosts in Night Shift, rolled on their own rng stream.
   items: Object.freeze({
-    cap: 3,                                                  // of each item
+    cap: 3,                                                  // items in the bag, all kinds together
     pickupLife: 14, pickupFade: 3, pickupRadius: 0.85,
     drop: Object.freeze({ base: 0.03, pity: 0.006,           // chance per banish = (base + pity) x tier loot; pity grows on every miss
       weights: Object.freeze({ heart: 3, shield: 2, hourglass: 2, magnet: 2, parcel: 6, swift: 0 }),
@@ -104,9 +104,9 @@ const BASE_DEF = Object.freeze({
     swift: Object.freeze({ time: 12, dist: 1.35, cd: 0.6 }),     // Fleet Foot (hard tiers): the dash goes further and recharges faster for this long
     magnet: Object.freeze({ time: 4, speed: 9 }),            // seconds loose souls fly to you
     lure: Object.freeze({ maxActive: 2, contact: 0.7, dps: 1, offset: 0.9,   // hp is in ghost-seconds of biting; range is how far ghosts notice it
-      lure_paper: Object.freeze({ hp: 3, range: 6 }), lure_brass: Object.freeze({ hp: 8, range: 8 }), lure_spirit: Object.freeze({ hp: 16, range: 11 }) }),
-    spellbook: Object.freeze({ life: 9, interval: 1.7, radius: 4.2, push: 2.2, stun: 0.5 }),
-    bellstone: Object.freeze({ radius: 6.5, push: 4.5, stun: 0.9, life: 1.6 }),
+      lure_paper: Object.freeze({ hp: 3, range: 8 }), lure_brass: Object.freeze({ hp: 8, range: 11 }), lure_spirit: Object.freeze({ hp: 16, range: 14 }) }),
+    spellbook: Object.freeze({ life: 9, interval: 1.7, radius: 5.6, push: 3.2, stun: 0.9 }),
+    bellstone: Object.freeze({ radius: 8.5, push: 4.5, stun: 0.9, life: 1.6 }),
   }),
   hitStop: Object.freeze({ duration: 0.05, timeScale: 0.08 }),
   // endless-mode pacing (kit's first-level script)

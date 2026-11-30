@@ -182,6 +182,9 @@
   .bag-list { width: 100%; align-items: stretch; flex-direction: column; gap: 0; }
   .bag-panel { gap: calc(var(--hs) * 2px); padding-top: calc(var(--hs) * 3px); padding-bottom: calc(var(--hs) * 3px); }
   .bag-panel .menu-hint { margin: 0; }
+  .menu-pane .bag-list .bag-row { height: calc(var(--hs) * 18px); }   /* five rows + hint fit the pause panel */
+  .bag-row .bag-r { opacity: .6; margin-left: auto; padding-right: calc(var(--hs) * 6px); } .bag-row .bag-r + .bag-c { margin-left: 0; }
+  .menu-pane .bag-desc { min-height: 0; }
   @media (max-height: 520px) {                      /* small windows and landscape phones: two columns, no description or hint */
     .bag-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: calc(var(--hs) * 2px); }
     .bag-desc, .bag-panel .menu-hint, .bag-panel .kit-head { display: none; }

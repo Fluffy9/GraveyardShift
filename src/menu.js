@@ -1,9 +1,9 @@
 // Tabbed pause menu: pause actions, how-to-play, controls, audio settings, and credits.
 import { isTouchUI } from './config.js';
-import { copy } from './copy.js';
+import { copy, fmt } from './copy.js';
 import { setOverlay } from './hud.js';
 import { Sfx } from './sfx.js';
-import { loot, ITEM_ORDER, useItem } from './loot.js';
+import { loot, ITEM_ORDER, useItem, bagCount, itemRange } from './loot.js';
 import { TUNING } from './tuning.js';
 
 let tab = 'pause';
@@ -62,16 +62,42 @@ function pausePane() {
     </div>`;
 }
 
-// The bag, from the pause menu: every item with its count and what it does; using one resumes play first.
+// The bag, from the pause menu: every item with its count and what it does. Click/tap, 1-5, or arrows + Enter place one
+// and resume play; the selected item's reach is previewed around the player.
+let bagSel = -1;
+// "2/3 · what it does"
+export const bagDesc = id => `${bagCount()}/${TUNING.items.cap} \u00b7 ${copy.items[id].desc || ''}`;
+// one bag row: key, name, reach, count (shared with the I/Tab bag in inventory.js)
+export const bagRowInner = (id, i) => `<span class="bag-n">${i + 1}</span><span class="bag-txt">${copy.items[id].name}</span><span class="bag-r">${fmt(copy.bag.reach, { m: +itemRange(id).toFixed(1) })}</span><b class="bag-c">x${loot.inv[id]}</b>`;
 function bagPane() {
   const L = copy.bag;
+  if (!(loot.inv[ITEM_ORDER[bagSel]] > 0)) bagSel = ITEM_ORDER.findIndex(id => loot.inv[id] > 0);
   const rows = ITEM_ORDER.map((id, i) => {
     const n = loot.inv[id], it = copy.items[id];
-    return `<button type="button" class="kit-btn bag-row" data-use="${id}"${n ? '' : ' disabled'} data-desc="${it.desc || ''}">
-      <span class="bag-n">${i + 1}</span><span class="bag-txt">${it.name}</span><b class="bag-c">${n}/${TUNING.items.cap}</b></button>`;
+    return `<button type="button" class="kit-btn bag-row${i === bagSel ? ' on' : ''}" data-use="${id}"${n ? '' : ' disabled'} data-desc="${it.desc || ''}">
+      ${bagRowInner(id, i)}</button>`;
   }).join('');
-  const first = ITEM_ORDER.find(id => loot.inv[id] > 0) || ITEM_ORDER[0];
-  return `<p class="bag-desc" id="pbagdesc">${copy.items[first].desc || ''}</p><div class="res-actions bag-list">${rows}</div><p class="tiny menu-hint">${isTouchUI() ? L.hintTc : L.hintPause || L.hintTc}</p>`;
+  const shown = ITEM_ORDER[bagSel] || ITEM_ORDER[0];
+  loot.preview = bagSel >= 0 ? ITEM_ORDER[bagSel] : null;
+  return `<p class="bag-desc" id="pbagdesc">${bagDesc(shown)}</p><div class="res-actions bag-list">${rows}</div><p class="tiny menu-hint">${isTouchUI() ? L.hintTc : L.hintPause}</p>`;
+}
+function placeFromPause(id) {
+  if (!(loot.inv[id] > 0)) return false;
+  loot.preview = null; resumeFn(); useItem(id); return true;
+}
+// Keyboard in the pause menu: 1-5 place an item from any tab; on the BAG tab arrows pick and Enter places.
+export function pauseKey(code) {
+  const m = /^Digit([1-5])$/.exec(code);
+  if (m) return placeFromPause(ITEM_ORDER[+m[1] - 1]);
+  if (tab !== 'bag') return false;
+  const held = ITEM_ORDER.map((id, i) => (loot.inv[id] > 0 ? i : -1)).filter(i => i >= 0);
+  if (!held.length) return false;
+  if (code === 'ArrowUp' || code === 'KeyW' || code === 'ArrowDown' || code === 'KeyS') {
+    const k = held.indexOf(bagSel), d = code === 'ArrowUp' || code === 'KeyW' ? -1 : 1;
+    bagSel = held[(k + d + held.length) % held.length]; refresh(); return true;
+  }
+  if (code === 'Enter' || code === 'Space') return placeFromPause(ITEM_ORDER[bagSel]);
+  return false;
 }
 
 function howtoPane() {
@@ -177,7 +203,7 @@ export function openPauseMenu({ resume, restart }) {
 }
 
 export function closePauseMenu() {
-  pauseOpen = false;
+  pauseOpen = false; loot.preview = null;
   setOverlay(null);
 }
 
@@ -201,14 +227,19 @@ function bind() {
       return;
     }
     const use = e.target.closest('[data-use]');
-    if (use) { const id = use.getAttribute('data-use'); if (loot.inv[id] > 0) { resumeFn(); useItem(id); } return; }
+    if (use) { placeFromPause(use.getAttribute('data-use')); return; }
     const action = e.target.closest('[data-action]');
     if (!action) return;
     const kind = action.getAttribute('data-action');
     if (kind === 'resume') resumeFn();
     if (kind === 'restart') restartFn();
   });
-  overlay.addEventListener('mouseover', e => { const r = e.target.closest('[data-desc]'), d = document.getElementById('pbagdesc'); if (r && d) d.textContent = r.getAttribute('data-desc'); });
+  overlay.addEventListener('mouseover', e => {
+    const r = e.target.closest('[data-use]'), d = document.getElementById('pbagdesc');
+    const id = r?.getAttribute('data-use');
+    if (id && d) d.textContent = bagDesc(id);
+    if (id && loot.inv[id] > 0) loot.preview = id;
+  });
   overlay.addEventListener('input', e => {
     const el = e.target;
     if (!(el instanceof HTMLInputElement) || !el.dataset.vol) return;

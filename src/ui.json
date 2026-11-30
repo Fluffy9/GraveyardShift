@@ -61,11 +61,11 @@
     "lure_paper": { "name": "PAPER LANTERN", "desc": "A decoy. Ghosts bite it until it tears." },
     "lure_brass": { "name": "BRASS LANTERN", "desc": "A sturdier decoy that draws ghosts from further." },
     "lure_spirit": { "name": "SPIRIT LANTERN", "desc": "A glowing decoy. Holds a crowd for a long while." },
-    "spellbook": { "name": "SPELLBOOK", "desc": "Hovers where you set it and pushes ghosts away." },
-    "bellstone": { "name": "BELLSTONE", "desc": "One toll: a shockwave that shoves ghosts back." },
+    "spellbook": { "name": "SPELLBOOK", "desc": "Hovers where you set it and pushes ghosts away, in both worlds." },
+    "bellstone": { "name": "BELLSTONE", "desc": "One toll: a shockwave that shoves ghosts back, in both worlds." },
     "heart": { "name": "HEART" }, "shield": { "name": "WARD BUBBLE" }, "magnet": { "name": "SOUL DRAW" }, "hourglass": { "name": "STILLWATER" }, "parcel": { "name": "PARCEL" }, "swift": { "name": "FLEET FOOT" }
   },
-  "bag": { "title": "BAG", "empty": "EMPTY", "use": "USE", "close": "CLOSE", "hint": "1-5 use  \u00b7  I close", "hintPause": "Pick an item to use it and clock back in", "hintTc": "Tap an item to use it",
+  "bag": { "title": "BAG", "empty": "EMPTY", "use": "USE", "close": "CLOSE", "hint": "1-5 use  \u00b7  I close", "hintPause": "1-5 or Enter: place it and clock back in", "hintTc": "Tap an item to use it", "reach": "{m} M",
     "full": "BAG FULL", "tooMany": "TOO MANY LANTERNS", "button": "BAG",
     "got": "{item} +1", "heart": "+1 HEART", "shield": "BUBBLE UP", "magnet": "SOULS DRAWN IN", "hourglass": "TIME STILLS", "swift": "DASH BOOSTED", "popped": "BUBBLE POPPED" },
   "hud": {
