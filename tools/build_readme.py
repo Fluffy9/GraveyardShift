@@ -374,8 +374,8 @@ def render_html(catalog):
         parts.append('</div></section>')
     parts.append('<div class="kit-head"><span class="kit-divider"></span><h2>Six courts</h2><span class="kit-divider"></span></div>')
     for lv in catalog['levels']:
-        med = 'n/a' if lv['median'] is None else f"{lv['median']} ms"
-        worst = 'n/a' if lv['worst'] is None else f"{lv['worst']} ms"
+        med = fps_label(lv['median'])
+        worst = fps_label(lv['worst'])
         parts.append('<section class="kit-panel">')
         parts.append(f'<div class="kit-head"><span class="kit-divider"></span><h2>{esc(lv["name"])}</h2><span class="kit-divider"></span></div>')
         parts.append('<div class="court-body">')
@@ -409,6 +409,12 @@ def render_html(catalog):
 
 def commas(n):
     return f'{int(n):,}'
+
+def fps_label(ms):
+    """Frame-time samples are stored in ms; cards show FPS (1000 / ms)."""
+    if ms is None or ms <= 0:
+        return 'n/a'
+    return f'{round(1000 / ms)} fps'
 
 CARDS = os.path.join(OUT, 'cards')
 
@@ -464,8 +470,8 @@ def card_page(catalog, prose):
             f'<span class="kit-divider"></span><h2>{esc(title)}</h2><span class="kit-divider"></span></div></div>'
         )
     for lv in catalog['levels']:
-        med = 'n/a' if lv['median'] is None else f"{lv['median']} ms"
-        worst = 'n/a' if lv['worst'] is None else f"{lv['worst']} ms"
+        med = fps_label(lv['median'])
+        worst = fps_label(lv['worst'])
         bits.append(
             f'<div class="frame" id="court-{lv["id"]}"><section class="kit-panel">'
             f'<div class="kit-head"><span class="kit-divider"></span><h2>{esc(lv["name"])}</h2><span class="kit-divider"></span></div>'
@@ -589,9 +595,9 @@ def render_readme(catalog):
             extra.append('')
         prose = prose.rstrip() + '\n' + '\n'.join(extra)
     if catalog.get('software'):
-        note = '*Disclaimer: The counts and frame times shown on the cards were recorded on this machine using software GL. Performance may vary on other hardware.*'
+        note = '*Disclaimer: The counts and frame rates shown on the cards were recorded on this machine using software GL. Performance may vary on other hardware.*'
     else:
-        note = '*Disclaimer: The counts and frame times shown on the cards were recorded on this machine. Performance may vary on other hardware.*'
+        note = '*Disclaimer: The counts and frame rates shown on the cards were recorded on this machine. Performance may vary on other hardware.*'
 
     def repl(match):
         kind, body = match.group(1), match.group(2)
@@ -655,11 +661,11 @@ def main():
     soft = any(s in renderer.lower() for s in ('swiftshader', 'llvmpipe', 'softpipe', 'software'))
     today = date.today().isoformat()
     if renderer and soft:
-        note = f"Measured {today} on {renderer}. This is software GL, so the frame times are from this machine, not a budget."
+        note = f"Measured {today} on {renderer}. This is software GL, so the frame rates are from this machine, not a budget."
     elif renderer:
-        note = f"Measured {today} on {renderer}. Frame times are from this machine, not a budget."
+        note = f"Measured {today} on {renderer}. Frame rates are from this machine, not a budget."
     else:
-        note = f"Measured {today}. The browser did not report a GPU name. Frame times are from this machine, not a budget."
+        note = f"Measured {today}. The browser did not report a GPU name. Frame rates are from this machine, not a budget."
     catalog = {
         'generated': today,
         'renderer': renderer,

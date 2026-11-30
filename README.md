@@ -46,7 +46,7 @@ Banished ghosts can drop pickups. Parcels put found items in the bag (three in t
 
 ![The Bell Tower](docs/readme/cards/court-bell_tower.gif)
 
-*Disclaimer: The counts and frame times shown on the cards were recorded on this machine using software GL. Performance may vary on other hardware.*
+*Disclaimer: The counts and frame rates shown on the cards were recorded on this machine using software GL. Performance may vary on other hardware.*
 
 ![Figures](docs/readme/cards/head-figures.png)
 
