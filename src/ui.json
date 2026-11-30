@@ -9,65 +9,65 @@
   },
   "title": "Graveyard Shift",
   "loading": "LOADING",
-  "overtime": { "warn": "THE NIGHT SHIFTS... {place}", "arrive": "{place}" },
+  "overtime": { "warn": "NEXT STOP: {place}", "arrive": "{place}" },
   "phases": [
     { "until": 30, "label": "OPENING HOURS" },
     { "until": 60, "label": "VISITING HOURS" },
-    { "until": 105, "label": "RESTLESS HOUR" },
+    { "until": 105, "label": "AFTER HOURS" },
     { "until": 150, "label": "LATE SHIFT" },
     { "until": 181, "label": "WITCHING HOUR" }
   ],
-  "results": { "newBest": "NEW BEST", "score": "SCORE", "souls": "SOULS", "chain": "BEST CHAIN", "best": "HIGH SCORE" },
+  "results": { "newBest": "NEW HIGH SCORE", "score": "SCORE", "souls": "SOULS", "chain": "BEST CHAIN", "best": "HIGH SCORE" },
   "modeSelect": {
-    "title": "CHOOSE YOUR SHIFT",
+    "title": "SELECT YOUR SHIFT",
     "locked": "COMING SOON",
-    "choose": "CHOOSE",
+    "choose": "SELECT",
     "clockIn": "CLOCK IN",
     "back": "BACK",
-    "tapCard": "TAP A SHIFT",
+    "tapCard": "SELECT A SHIFT",
     "tapAgain": "TAP AGAIN TO CLOCK IN",
     "change": "CHANGE SHIFT",
-    "difficulty": { "label": "DIFFICULTY", "tiers": ["DUSK", "NIGHTFALL", "MIDNIGHT", "WITCHING HOUR", "DEAD OF NIGHT"], "keys": "W/S" },
+    "difficulty": { "label": "DIFFICULTY", "tiers": ["VERY EASY", "EASY", "MEDIUM", "HARD", "VERY HARD"], "keys": "W/S" },
     "modes": {
-      "night": { "name": "NIGHT SHIFT", "desc": "Six levels. One night.", "lines": [["book", "STORY"], ["layers", "6 LEVELS"]] },
-      "quick": { "name": "QUICK SHIFT", "desc": "A short, curated shift. Soon.", "lines": [["hourglass", "5-10 MIN"], ["lightning", "HIGHLIGHTS"]] },
-      "endless": { "name": "OVERTIME", "desc": "Endless. The night keeps moving.", "lines": [["infinity", "ENDLESS"], ["trophy", "BEST {best}"]] }
+      "night": { "name": "NIGHT SHIFT", "desc": "One night. Six haunted grounds.", "lines": [["book", "STORY"], ["layers", "6 LEVELS"]] },
+      "quick": { "name": "QUICK SHIFT", "desc": "A shorter shift featuring campaign highlights.", "lines": [["hourglass", "5-10 MIN"], ["lightning", "HIGHLIGHTS"]] },
+      "endless": { "name": "OVERTIME", "desc": "Survive until the dead overwhelm you.", "lines": [["infinity", "ENDLESS"], ["trophy", "BEST {best}"]] }
     }
   },
   "rounds": {
     "label": "ROUND {n}/{total}",
-    "next": "NEXT ROUND {s}",
+    "next": "NEXT ROUND IN {s}",
     "start": "ROUND {n}",
     "clear": "ROUND CLEAR"
   },
   "story": { "skip": "SKIP" },
   "campaign": {
     "relicTitle": "CHOOSE A RELIC",
-    "exit": "CHAPEL OPEN",
-    "exitHint": "STEP IN TO LEAVE",
+    "exit": "EXIT OPEN",
+    "exitHint": "ENTER TO CONTINUE",
     "watch": "POCKET WATCH",
-    "watchDesc": "DASH COOLDOWN x0.8",
-    "key": "CARETAKER KEY",
-    "keyDesc": "DASH DISTANCE x1.25",
+    "watchDesc": "20% SHORTER DASH COOLDOWN",
+    "key": "CARETAKER'S KEY",
+    "keyDesc": "25% LONGER DASH",
     "flowers": "WARD BUBBLE",
     "flowersDesc": "BLOCKS THE NEXT HIT",
-    "owned": "ALREADY KEPT",
+    "owned": "ALREADY OWNED",
     "level": "LEVEL {n}/6",
     "souls": "SOULS {have}/{need}",
     "wards": "WARDS {n}",
     "boss": "WARDEN {hp}"
   },
   "items": {
-    "lure_paper": { "name": "PAPER LANTERN", "desc": "A decoy. Ghosts bite it until it tears." },
-    "lure_brass": { "name": "BRASS LANTERN", "desc": "A sturdier decoy that draws ghosts from further." },
-    "lure_spirit": { "name": "SPIRIT LANTERN", "desc": "A glowing decoy. Holds a crowd for a long while." },
-    "spellbook": { "name": "SPELLBOOK", "desc": "Hovers where you set it and pushes ghosts away, in both worlds." },
-    "bellstone": { "name": "BELLSTONE", "desc": "One toll: a shockwave that shoves ghosts back, in both worlds." },
+    "lure_paper": { "name": "PAPER LANTERN", "desc": "Distracts nearby ghosts until destroyed." },
+    "lure_brass": { "name": "BRASS LANTERN", "desc": "A tougher decoy with a wider attraction range." },
+    "lure_spirit": { "name": "SPIRIT LANTERN", "desc": "A long-lasting decoy that attracts crowds of ghosts." },
+    "spellbook": { "name": "SPELLBOOK", "desc": "Repels nearby ghosts in both realms." },
+    "bellstone": { "name": "BELLSTONE", "desc": "Releases a shockwave that knocks back ghosts in both realms." },
     "heart": { "name": "HEART" }, "shield": { "name": "WARD BUBBLE" }, "magnet": { "name": "SOUL DRAW" }, "hourglass": { "name": "STILLWATER" }, "parcel": { "name": "PARCEL" }, "swift": { "name": "FLEET FOOT" }
   },
-  "bag": { "title": "BAG", "empty": "EMPTY", "use": "USE", "close": "CLOSE", "hint": "1-5 use  \u00b7  I close", "hintPause": "1-5 or Enter: place it and clock back in", "hintTc": "Tap an item to use it", "reach": "{m} M",
-    "full": "BAG FULL", "tooMany": "TOO MANY LANTERNS", "button": "BAG",
-    "got": "{item} +1", "heart": "+1 HEART", "shield": "BUBBLE UP", "magnet": "SOULS DRAWN IN", "hourglass": "TIME STILLS", "swift": "DASH BOOSTED", "popped": "BUBBLE POPPED" },
+  "bag": { "title": "BAG", "empty": "EMPTY", "use": "USE", "close": "CLOSE", "hint": "1-5 use | I close", "hintPause": "1-5 or Enter: place item and resume", "hintTc": "Tap an item to use it", "reach": "{m} M",
+    "full": "BAG FULL", "tooMany": "LANTERN LIMIT REACHED", "button": "BAG",
+    "got": "{item} +1", "heart": "+1 HEART", "shield": "WARD ACTIVE", "magnet": "SOUL DRAW ACTIVE", "hourglass": "TIME SLOWED", "swift": "DASH BOOSTED", "popped": "WARD BROKEN" },
   "hud": {
     "crossKey": "<kbd>SPACE</kbd> CROSS",
     "tapCross": "<kbd>DOUBLE TAP</kbd>",
@@ -80,43 +80,43 @@
   },
   "stats": {
     "score": "SCORE",
-    "souls": "SOULS RETURNED",
+    "souls": "SOULS BANISHED",
     "bestChain": "BEST CHAIN",
     "highScore": "HIGH SCORE"
   },
   "titleScreen": {
     "moveKb": "<kbd>WASD</kbd> / <kbd>ARROWS</kbd> move",
-    "crossKb": "<kbd>SPACE</kbd> cross worlds + dash",
+    "crossKb": "<kbd>SPACE</kbd> dash into the other realm",
     "moveTc": "<kbd>DRAG</kbd> anywhere to move",
-    "crossTc": "<kbd>DOUBLE TAP</kbd> to cross + dash",
+    "crossTc": "<kbd>DOUBLE TAP</kbd> to dash into the other realm",
     "startKb": "PRESS <kbd>ENTER</kbd>",
     "startTc": "<kbd>TAP</kbd>",
     "startSuffix": "TO CLOCK IN",
-    "hints": "<kbd>P</kbd> pause | <kbd>R</kbd> retry court | <kbd>M</kbd> mute",
-    "best": "best {n}"
+    "hints": "<kbd>P</kbd> pause | <kbd>R</kbd> restart | <kbd>M</kbd> mute",
+    "best": "BEST {n}"
   },
   "pause": {
     "title": "PAUSED",
-    "resumeKb": "<kbd>P</kbd> - clock back in",
-    "resumeTc": "<kbd>TAP</kbd> TO CLOCK BACK IN"
+    "resumeKb": "<kbd>P</kbd> to resume",
+    "resumeTc": "<kbd>TAP</kbd> TO RESUME"
   },
   "menu": {
     "title": "PAUSED",
     "tabs": {
       "pause": "PAUSE",
       "bag": "BAG",
-      "howto": "HOW TO",
+      "howto": "HOW TO PLAY",
       "controls": "CONTROLS",
       "settings": "SETTINGS",
       "credits": "CREDITS"
     },
     "slides": {
-      "prev": "Prev",
+      "prev": "Previous",
       "next": "Next",
       "loading": "Loading"
     },
     "pause": {
-      "lead": "Take a breath. The graves can wait."
+      "lead": "The dead can wait."
     },
     "settings": {
       "sfx": "Sound effects",
@@ -143,19 +143,19 @@
     "resume": "RESUME",
     "restart": "RESTART",
     "hintKb": "<kbd>P</kbd> or <kbd>ESC</kbd> to resume",
-    "hintTc": "<kbd>TAP</kbd> Resume to clock back in"
+    "hintTc": "<kbd>TAP</kbd> Resume to continue"
   },
 
   "win": {
     "title": "SHIFT COMPLETE",
     "againKb": "<kbd>ENTER</kbd>",
     "againTc": "<kbd>TAP</kbd>",
-    "againSuffix": "clock in again"
+    "againSuffix": "to clock in again"
   },
   "lose": {
-    "title": "SHIFT FAILED",
+    "title": "SHIFT INCOMPLETE",
     "againKb": "<kbd>ENTER</kbd>",
     "againTc": "<kbd>TAP</kbd>",
-    "againSuffix": "try again"
+    "againSuffix": "to try again"
   }
 }

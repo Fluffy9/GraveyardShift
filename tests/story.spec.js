@@ -145,23 +145,28 @@ test('STORY-12 narrator lines show no avatar or name', async ({ page }) => {
 
 test('STORY-13 text effects: inline phrases animate per letter, markup never shows, line effects set the box class', async ({ page }) => {
   await boot(page, { story: true });
-  await page.evaluate(() => window.__GS.story.play('intro'));
+  // a made-up scene, so this checks the textbox and not whatever the script currently says
+  await page.evaluate(() => window.__GS.story.playLines([
+    { text: 'Plain words.' },
+    { text: 'A {tremble:shaky phrase here} follows.' },
+    { text: 'One {pulse:two} {pulse:three} {pulse:four}.', fx: 'pop' },
+    { text: 'And a whole line shakes.', fx: 'shake' },
+  ]));
   const toLine = async n => { for (let i = 0; i < n; i++) await page.evaluate(() => { window.__GS.story.advance(); window.__GS.stepSim(0.3, 1); window.__GS.story.advance(); }); };
-  await toLine(2);                                                                       // line 2: "... {tremble:Nobody has lived there for years.}"
-  expect((await info(page)).line).toBe(2);
+  await toLine(1);
+  expect((await info(page)).line).toBe(1);
   await page.evaluate(() => window.__GS.story.advance());                                // finish typing the line
   await expect(page.locator('#story .fxw[data-fx=tremble]').first()).toBeVisible();
   expect(await page.locator('#story .fxw[data-fx=tremble] i').count()).toBeGreaterThan(10);   // per-letter spans
   expect(await page.locator('#story .st-text').textContent()).not.toMatch(/[{}]|tremble:/);
-  expect((await page.locator('#story .st-text').textContent()).toUpperCase()).toContain('NOBODY HAS LIVED THERE FOR YEARS.');
-  await toLine(1);                                                                       // line 3: pop + three pulsing words
+  expect((await page.locator('#story .st-text').textContent()).toUpperCase()).toContain('SHAKY PHRASE HERE');
+  await toLine(1);                                                                       // pop + three pulsing words
   await page.evaluate(() => window.__GS.story.advance());
   await expect(page.locator('#story .story-box.fx-pop')).toBeVisible();
   expect(await page.locator('#story .fxw[data-fx=pulse]').count()).toBe(3);
-  await page.evaluate(() => window.__GS.story.skip());
-  await page.evaluate(() => window.__GS.story.play('overtime'));
   await toLine(1);
-  await expect(page.locator('#story .story-box.fx-shake')).toBeVisible();               // whole-line effect from story.json
+  await page.evaluate(() => window.__GS.story.advance());
+  await expect(page.locator('#story .story-box.fx-shake')).toBeVisible();               // whole-line effect
 });
 
 test('STORY-14 a phase change freezes for one auto-advancing Warden bark, then the fight resumes', async ({ page }) => {
@@ -429,4 +434,36 @@ test.describe('loading screens', () => {
     await page.evaluate(() => window.__GS.stepSim(0.3, 5));
     expect((await page.evaluate(() => window.__GS.story.info())).shown).toBeGreaterThan(0);
   });
+});
+
+test.describe('story text fit', () => {
+  // Every line of every scene, fully typed, must sit inside its textbox, on a big window and on the smallest phone.
+  for (const [w, h] of [[1280, 720], [640, 360], [568, 320]]) {
+    test(`STORY-FIT ${w}x${h} no line of dialogue overflows the textbox`, async ({ page }) => {
+      test.setTimeout(120000);
+      await page.route('**/*.webp', r => r.abort());                                     // the box is the same with or without a picture; skip the downloads
+      await page.setViewportSize({ width: w, height: h });
+      await boot(page, { story: true, cutscene: false });
+      const bad = [];
+      for (const [id, d] of Object.entries(story.scenes)) {
+        const lines = Array.isArray(d) ? d : d.lines;
+        if (d.clip || lines.some(l => l.at !== undefined)) continue;                       // clip scenes draw their lines over the film, timed
+        await page.evaluate(i => window.__GS.story.play(i), id);
+        for (let n = 0; n < lines.length; n++) {
+          await page.waitForFunction(i => window.__GS.story.info()?.line === i, n, { timeout: 8000 }).catch(async e => { throw new Error(`stuck at ${id}[${n}]: ${JSON.stringify(await page.evaluate(() => window.__GS.story.info()))}`); });
+          await page.evaluate(() => { window.__GS.story.advance(); });                      // first press completes the typing
+          const o = await page.evaluate(() => {
+            const box = document.querySelector('#story .story-box'), r = box.getBoundingClientRect();
+            const inside = [...box.querySelectorAll('.st-vis, .st-name, .st-prompt, .st-skip, .st-face')].every(el => { const q = el.getBoundingClientRect(); return !q.width || (q.bottom <= r.bottom + 1 && q.right <= r.right + 1 && q.top >= r.top - 1 && q.left >= r.left - 1); });
+            return { inside, scroll: box.scrollHeight - box.clientHeight };
+          });
+          if (!o.inside || o.scroll > 1) bad.push(`${id}[${n}] ${JSON.stringify(o)}`);
+          // keep nudging until the scene moves on: a picture that is still failing to load holds the text for a moment
+          await expect.poll(() => page.evaluate(n => { window.__GS.stepSim(0.3, 1); window.__GS.story.advance(); const i = window.__GS.story.info(); return i ? i.line : 1e9; }, n), { timeout: 8000 }).toBeGreaterThan(n);
+        }
+        await page.evaluate(() => { if (window.__GS.story.info()) window.__GS.story.skip(); });
+      }
+      expect(bad).toEqual([]);
+    });
+  }
 });

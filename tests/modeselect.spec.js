@@ -2,6 +2,7 @@
 // remembered mode, per-mode bests, game-over return, and pixel-grid layout.
 const { test, expect, boot, snap } = require('./boot');
 const { copy } = require('./copy');
+const tiers = copy.modeSelect.difficulty.tiers;      // tier labels, easiest to hardest
 
 test.beforeEach(async ({ page }) => { await boot(page); });
 
@@ -28,7 +29,7 @@ test('arrows / A-D move and wrap, the description follows, Esc returns to the ti
   expect(await selected(page)).toBe('quick');
   await page.keyboard.press('KeyD');
   expect(await selected(page)).toBe('endless');
-  await expect(page.locator('.ms-desc')).toHaveText(/night keeps moving/i);
+  await expect(page.locator('.ms-desc')).toHaveText(copy.modeSelect.modes.endless.desc);
   await page.keyboard.press('ArrowRight');
   expect(await selected(page)).toBe('night');            // wraps
   await page.keyboard.press('KeyA');
@@ -195,30 +196,30 @@ const shown = page => page.locator('.ms-diff-name').textContent();
 test('difficulty row defaults to Midnight, W/S step it, it clamps, and it hides on Overtime', async ({ page }) => {
   await openSelect(page);
   await expect(page.locator('.ms-diff')).toBeVisible();
-  expect(await shown(page)).toBe('MIDNIGHT');
-  await page.keyboard.press('KeyW'); expect(await shown(page)).toBe('WITCHING HOUR');
-  await page.keyboard.press('ArrowUp'); expect(await shown(page)).toBe('DEAD OF NIGHT');
-  await page.keyboard.press('KeyW'); expect(await shown(page)).toBe('DEAD OF NIGHT');   // clamps
+  expect(await shown(page)).toBe(tiers[2]);
+  await page.keyboard.press('KeyW'); expect(await shown(page)).toBe(tiers[3]);
+  await page.keyboard.press('ArrowUp'); expect(await shown(page)).toBe(tiers[4]);
+  await page.keyboard.press('KeyW'); expect(await shown(page)).toBe(tiers[4]);   // clamps
   await expect(page.locator('.ms-diff-pips .ui-dot_on')).toHaveCount(5);
   await page.keyboard.press('KeyS'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('KeyS'); await page.keyboard.press('KeyS');
-  expect(await shown(page)).toBe('DUSK');
+  expect(await shown(page)).toBe(tiers[0]);
   await expect(page.locator('.ms-diff-pips .ui-dot_on')).toHaveCount(1);
   await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');   // Overtime
   await expect(page.locator('.ms-diff')).toBeHidden();
-  await page.keyboard.press('KeyW'); expect(await shown(page)).toBe('DUSK');           // ignored while hidden
+  await page.keyboard.press('KeyW'); expect(await shown(page)).toBe(tiers[0]);           // ignored while hidden
 });
 
 test('clicking the arrows changes the tier; Clock In applies it to Night Shift (hearts, tuning) and remembers it', async ({ page }) => {
   await openSelect(page);
   await page.locator('.ms-darrow.l').click(); await page.locator('.ms-darrow.l').click();
-  expect(await shown(page)).toBe('DUSK');
+  expect(await shown(page)).toBe(tiers[0]);
   await page.keyboard.press('Enter');
   expect(await tierOf(page)).toBe(1);
   expect(await page.evaluate(() => ({ hp: window.__GS.S.hp, max: window.__GS.TUNING.player.maxHp }))).toEqual({ hp: 5, max: 5 });
   expect(await page.evaluate(() => localStorage.getItem('gs_tier'))).toBe('1');
   await page.reload(); await page.waitForFunction(() => window.__GS);
   await page.keyboard.press('Enter');
-  expect(await shown(page)).toBe('DUSK');                                             // remembered
+  expect(await shown(page)).toBe(tiers[0]);                                             // remembered
 });
 
 test('Overtime always plays the untouched numbers, whatever tier is picked', async ({ page }) => {

@@ -83,6 +83,8 @@ function showBox(lines, sceneId, onDone, isBark = false, def = null) {
   renderLine(); paint();
   emitEvent('story_started', { id: sceneId, lines: lines.length });
 }
+// Test hook: show a scene made of the given lines (so tests of the textbox do not depend on the real script).
+export function playLines(lines, onDone) { if (!scene && !cutsceneActive()) showBox(lines, 'adhoc', onDone, false, null); }
 export function playScene(sceneId, onDone) {
   const def = data.scenes[sceneId] && asScene(data.scenes[sceneId]), lines = def?.lines;
   // Unattended runs (bots, replays) skip scenes just like tutorial tips.

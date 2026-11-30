@@ -24,38 +24,36 @@
           "at": 1.4,
           "to": 4.8,
           "mood": "neutral",
-          "text": "Eight minutes to nine. Early, for once."
+          "text": "This must be the place."
         },
         {
           "at": 5.0,
           "to": 8.4,
           "mood": "curious",
-          "text": "The letter said nine o'clock. It didn't say who {pulse:sent} it."
+          "text": "Night caretaker. No experience necessary."
         },
         {
           "at": 9.0,
           "to": 12.8,
-          "mood": "nervous",
-          "text": "And the house is lit up too. {tremble:Nobody has lived there for years.}"
+          "mood": "thinking",
+          "text": "Immediate start. Accommodation included."
         },
         {
           "at": 13.2,
           "to": 17.2,
-          "mood": "determined",
-          "text": "The gate opens by itself. {pulse:Lantern}, {pulse:hat}, {pulse:scarf}. Let's see what went wrong.",
-          "fx": "pop"
+          "mood": "nervous",
+          "text": "Should've asked why."
         }
       ]
     },
     "overtime": [
       {
         "mood": "sleepy",
-        "text": "The clock says it's over. The {ghost:ghosts} say otherwise."
+        "text": "That's the end of my shift."
       },
       {
         "mood": "frustrated",
-        "text": "{hot:Overtime.} Unpaid, naturally.",
-        "fx": "shake"
+        "text": "Apparently nobody told the dead."
       }
     ],
     "after:old_churchyard": {
@@ -63,38 +61,58 @@
       "ambience": "candles",
       "lines": [
         {
-          "mood": "relieved",
-          "text": "Churchyard's clear. The vestry door was open, so I'm taking a seat."
-        },
-        {
-          "who": "narrator",
-          "text": "A desk, a spellbook, a crystal ball that {wave:hums} to itself. Every candle is lit. Nobody has been here in years."
+          "mood": "neutral",
+          "text": "Hello? I'm the new hire."
         },
         {
           "mood": "curious",
-          "text": "It's a duty log. Same handwriting as the letter. Every page says {pulse:Bell unrung. Keeper wanted.}"
+          "text": "Anyone?"
         },
         {
-          "mood": "nervous",
-          "text": "Out the back are the Forgotten Gardens, and a bell carved into the gatepost, same as the seal. It's so {tremble:quiet} here."
+          "mood": "thinking",
+          "text": "There's a duty log here."
+        },
+        {
+          "who": "narrator",
+          "text": "Bell unrung. Keeper wanted."
+        },
+        {
+          "mood": "thinking",
+          "text": "Same entry. Every single page."
+        },
+        {
+          "mood": "curious",
+          "text": "Wait. This is the handwriting from my letter."
+        },
+        {
+          "mood": "concerned",
+          "text": "So where is everyone?"
         }
       ]
     },
     "after:forgotten_gardens": {
-      "loop": "spiral-loop",
+      "loop": "spiral-down-loop",
       "ambience": "draft",
       "lines": [
         {
           "mood": "thinking",
-          "text": "The path goes {wave:down}. Of course it does."
+          "text": "Those gardens made absolutely no sense."
+        },
+        {
+          "mood": "puzzled",
+          "text": "I walked through one gate and came out the other."
+        },
+        {
+          "mood": "curious",
+          "text": "Wonder if the lantern has something to do with it."
         },
         {
           "mood": "anxious",
-          "text": "Dark, narrow, and the {ghost:echoes} keep answering me back."
+          "text": "Hello?"
         },
         {
-          "mood": "determined",
-          "text": "The torches are lit, the cages locked from the inside. Someone's been down here ahead of me. Stay close to the {pulse:lantern}."
+          "mood": "nervous",
+          "text": "...Never mind."
         }
       ]
     },
@@ -104,17 +122,23 @@
       "lines": [
         {
           "who": "narrator",
-          "text": "The Last Ward. Four {hot:pillars} have held it shut ever since the bell stopped ringing.",
-          "fx": "flash"
+          "text": "The four pillars were built to contain the dead."
+        },
+        {
+          "who": "narrator",
+          "text": "An inscription runs along their foundations."
+        },
+        {
+          "who": "narrator",
+          "text": "Should the last light fail, nothing shall remain buried."
         },
         {
           "mood": "concerned",
-          "text": "If those fall, the {tremble:dead} walk straight into the village."
+          "text": "That's reassuring."
         },
         {
-          "mood": "serious",
-          "text": "So. Nobody touches the pillars.",
-          "fx": "pop"
+          "mood": "determined",
+          "text": "Better make sure at least one stays lit."
         }
       ]
     },
@@ -123,20 +147,28 @@
       "ambience": "draft",
       "lines": [
         {
-          "mood": "relieved",
-          "text": "Still standing. {tremble:Barely.} I'm filing that under a win."
-        },
-        {
-          "who": "narrator",
-          "text": "Past the ward, a mossy stone lantern burns on a heap of rocks. The fireflies keep {wave:circling} it."
+          "mood": "curious",
+          "text": "Another lantern?"
         },
         {
           "mood": "puzzled",
-          "text": "The oil should have run dry decades ago. Somebody has kept this flame going."
+          "text": "Same flame as mine."
+        },
+        {
+          "mood": "thinking",
+          "text": "The ghosts aren't afraid of this one."
         },
         {
           "mood": "curious",
-          "text": "The {ghost:souls} drift toward it. They only want somewhere to rest. I can bring them here."
+          "text": "They're drawn to it."
+        },
+        {
+          "mood": "thinking",
+          "text": "Come to think of it, I've not seen a single ghost come back out of mine."
+        },
+        {
+          "mood": "nervous",
+          "text": "That's probably a good thing."
         }
       ]
     },
@@ -145,57 +177,153 @@
       "ambience": "candles",
       "lines": [
         {
-          "who": "narrator",
-          "text": "Above the grounds stands the Bell Tower. It has not rung in {flicker:decades}. Someone still lights the candles up the stairs.",
-          "fx": "rumble"
+          "mood": "thinking",
+          "text": "Someone's been lighting these candles."
         },
         {
-          "mood": "scared",
-          "text": "The letter, the open gate, the swept shrine. Someone is up there. {shake:The Warden.}",
-          "fx": "shake"
+          "mood": "thinking",
+          "text": "Maintaining the wards. Keeping the shrine lit."
+        },
+        {
+          "mood": "curious",
+          "text": "All this time, I thought I was working alone."
         },
         {
           "mood": "nervous",
-          "text": "He keeps the keys. Or {tremble:kept} them. I never got a straight answer."
-        },
-        {
-          "mood": "determined",
-          "text": "Last stop. Then I clock out.",
-          "fx": "pop"
-        },
-        {
-          "loop": "keeper-idle-loop",
-          "mood": "determined",
-          "text": "Top of the stairs. The bell hangs where it always did, silent and {tremble:enormous}."
-        },
-        {
-          "who": "warden",
-          "loop": "warden-idle-loop",
-          "music": "boss",
-          "mood": "serious",
-          "text": "Nine o'clock. {pulse:Punctual.} Nobody ever is."
-        },
-        {
-          "loop": "keeper-idle-loop",
-          "mood": "curious",
-          "text": "You sent the letter."
+          "text": "Please be the person who signs my timesheet."
         },
         {
           "who": "warden",
           "loop": "warden-idle-loop",
           "mood": "melancholic",
-          "text": "A hundred of them. You are the first to answer."
+          "text": "You came.",
+          "music": "boss"
+        },
+        {
+          "who": "caretaker",
+          "loop": "keeper-idle-loop",
+          "mood": "curious",
+          "text": "You sent the letter?"
+        },
+        {
+          "who": "warden",
+          "loop": "warden-idle-loop",
+          "mood": "melancholic",
+          "text": "A long time ago. I had given up waiting."
+        },
+        {
+          "who": "caretaker",
+          "loop": "keeper-idle-loop",
+          "mood": "neutral",
+          "text": "Well, the grounds are clear. All that's left is the bell."
+        },
+        {
+          "who": "warden",
+          "loop": "warden-idle-loop",
+          "mood": "puzzled",
+          "text": "Clear?"
+        },
+        {
+          "who": "caretaker",
+          "loop": "keeper-idle-loop",
+          "mood": "neutral",
+          "text": "Every last ghost."
+        },
+        {
+          "who": "warden",
+          "loop": "warden-idle-loop",
+          "mood": "serious",
+          "text": "And where did you send them?"
+        },
+        {
+          "who": "caretaker",
+          "loop": "keeper-idle-loop",
+          "mood": "thinking",
+          "text": "Back to the other side, I suppose."
+        },
+        {
+          "who": "warden",
+          "loop": "warden-idle-loop",
+          "mood": "serious",
+          "text": "Is that what you were told?"
+        },
+        {
+          "who": "warden",
+          "loop": "warden-idle-loop",
+          "mood": "serious",
+          "text": "Let me see that lantern."
+        },
+        {
+          "who": "caretaker",
+          "loop": "keeper-idle-loop",
+          "mood": "curious",
+          "text": "Why?"
+        },
+        {
+          "who": "warden",
+          "loop": "warden-idle-loop",
+          "mood": "melancholic",
+          "text": "Because I used to carry one just like it."
+        },
+        {
+          "who": "caretaker",
+          "loop": "keeper-idle-loop",
+          "mood": "curious",
+          "text": "You were the caretaker?"
+        },
+        {
+          "who": "warden",
+          "loop": "warden-idle-loop",
+          "mood": "serious",
+          "text": "I still am."
+        },
+        {
+          "who": "caretaker",
+          "loop": "keeper-idle-loop",
+          "mood": "puzzled",
+          "text": "Then what am I doing here?"
+        },
+        {
+          "who": "warden",
+          "loop": "warden-idle-loop",
+          "mood": "melancholic",
+          "text": "Making the same mistake I did."
         },
         {
           "who": "warden",
           "loop": "warden-idle-orbit-loop",
           "mood": "serious",
-          "text": "The bell needs a keeper. {hot:Only one.} Prove it is you."
+          "text": "Give me the lantern."
         },
         {
+          "who": "caretaker",
           "loop": "keeper-idle-loop",
-          "mood": "determined",
-          "text": "Fine. {pulse:Clocking in.}"
+          "mood": "nervous",
+          "text": "I'm starting to think this wasn't a job interview."
+        },
+        {
+          "who": "warden",
+          "loop": "warden-idle-orbit-loop",
+          "mood": "serious",
+          "text": "Please. Before it's too late."
+        },
+        {
+          "who": "caretaker",
+          "loop": "keeper-idle-loop",
+          "mood": "scared",
+          "text": "I can't seem to let go."
+        },
+        {
+          "who": "warden",
+          "loop": "warden-idle-orbit-loop",
+          "mood": "melancholic",
+          "text": "...Neither could I."
+        },
+        {
+          "who": "warden",
+          "loop": "warden-idle-orbit-loop",
+          "mood": "serious",
+          "text": "Forgive me."
         }
       ]
     },
@@ -204,24 +332,28 @@
       "ambience": "rain",
       "lines": [
         {
-          "mood": "relieved",
-          "text": "The bell rang once, and every grave on the hill shut."
+          "who": "narrator",
+          "text": "The bell rang shortly before dawn."
         },
         {
-          "mood": "melancholic",
-          "text": "The last stone had no name. Just a lantern, a hat and a scarf. His shift started long before mine."
+          "who": "narrator",
+          "text": "Not a single ghost remained in the cemetery."
         },
         {
-          "mood": "thinking",
-          "text": "A hundred letters, and I was the first to answer. Somebody had to finish the job."
+          "who": "narrator",
+          "text": "Neither caretaker was ever seen again."
         },
         {
-          "mood": "sleepy",
-          "text": "Eight hours, give or take. I've earned a {wave:nap}."
+          "who": "narrator",
+          "text": "Beside an unmarked grave, a lantern continued to burn."
         },
         {
-          "mood": "happy",
-          "text": "Same time tomorrow, then."
+          "who": "narrator",
+          "text": "For a while, there was only the sound of rain."
+        },
+        {
+          "who": "narrator",
+          "text": "Then, from somewhere inside the lantern, a bell began to ring."
         }
       ]
     },
@@ -230,9 +362,9 @@
       "lines": [
         {
           "who": "warden",
-          "mood": "angry",
           "fx": "rumble",
-          "text": "You {tremble:woke} my bell. Then let it {hot:toll}."
+          "mood": "angry",
+          "text": "Can't you feel it getting heavier?"
         }
       ]
     },
@@ -242,8 +374,7 @@
         {
           "who": "warden",
           "mood": "serious",
-          "fx": "shake",
-          "text": "Same lantern. Same scarf. {ghost:Which of us} is the {flicker:real} one?"
+          "text": "Whatever happens, don't let it go out!"
         }
       ]
     }

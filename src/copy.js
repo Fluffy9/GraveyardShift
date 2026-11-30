@@ -51,5 +51,5 @@ export function applyShellCopy() {
     const label = pause.querySelector('.pause-label');
     if (label) label.textContent = copy.hud.pauseLabel || copy.hud.pauseAria;
   }
-  document.title = `${copy.title} — Demo`;
+  document.title = `${copy.title} - Demo`;
 }
