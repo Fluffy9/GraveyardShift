@@ -33,5 +33,5 @@ fixed 1/60 s steps, and the visual modules only read its state and listen to its
 
 ## Text and narrative
 `ui.json` (all UI copy, level names, tips), `story.json` (scenes, speakers, moods), `story.js` (textbox scenes),
-`cutscene.js` (video clips with live dialogue), `textbox.js` (dialogue markup and effects), `hud.js`, `menu.js`,
+`cutscene.js` (.gsv pixel clips with live dialogue), `sceneloop.js` (looping WebP backdrops behind story text; ambience beds live in `sfx.js`), `textbox.js` (dialogue markup and effects), `hud.js`, `menu.js`,
 `results.js`, `modeselect.js`, `inventory.js`.

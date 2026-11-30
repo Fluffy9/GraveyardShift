@@ -180,6 +180,93 @@ function musicTick() {
   if (step % 4 === 2) noise(0.05, { vol: 0.03, f0: 6000, f1: 7000, q: 3, dest: gameG });
   step++;
 }
+// ---------- scene ambience ----------
+// Synthesized beds that run under the looping story backdrops (story.js): filtered-noise layers with slow swells, plus little random
+// events (drips, crackles, thunder). No samples, so nothing to download or license. Ambience.start(name) fades one in; stop() fades it out.
+let nbuf = null;
+const noiseLoop = () => {
+  if (nbuf) return nbuf;
+  const n = ctx.sampleRate * 3; nbuf = ctx.createBuffer(1, n, ctx.sampleRate);
+  const d = nbuf.getChannelData(0); let b = 0;
+  for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; b = (b + 0.02 * w) / 1.02; d[i] = (w * 0.6 + b * 6) * 0.5; }   // white with a little brown in it
+  return nbuf;
+};
+const AMB = {
+  // each: layers [{ type, f, q, vol, lfo, depth }], events: [[fn, minMs, maxMs]], loopMs, onLoop(out)
+  rain: {
+    layers: [{ type: 'bandpass', f: 5200, q: 0.35, vol: 0.075 }, { type: 'bandpass', f: 1900, q: 0.5, vol: 0.05 }, { type: 'lowpass', f: 240, q: 0.7, vol: 0.05, lfo: 0.08, depth: 0.5 }],
+    events: [[out => noise(0.05, { vol: 0.05, f0: 3400, f1: 1800, q: 4, dest: out }), 180, 900]],
+    loopMs: 6000,                       // the lightning in grave-loop strikes at 2.0 s, 2.17 s and (fainter) 4.35 s of its 6 s loop
+    onLoop: out => {
+      noise(0.1, { vol: 0.07, f0: 1800, f1: 400, q: 1, delay: 2.0, dest: out });          // the double strike: a sharp crack, then the roll
+      thunder(out, 2.8, 3.4, 0.2);
+      noise(0.08, { vol: 0.03, f0: 1600, f1: 500, q: 1, delay: 4.35, dest: out });         // the fainter one
+      thunder(out, 5.2, 1.7, 0.08);
+    },
+  },
+  hall: {
+    layers: [{ type: 'bandpass', f: 520, q: 0.9, vol: 0.055, lfo: 0.11, depth: 0.8 }, { type: 'bandpass', f: 1500, q: 7, vol: 0.012, lfo: 0.07, depth: 0.9 }, { type: 'lowpass', f: 140, q: 0.7, vol: 0.05, lfo: 0.05, depth: 0.4 }],
+    drones: [[55, 0.028], [82.4, 0.012]],
+    events: [[out => { tone(1100 + Math.random() * 500, 0.9, { type: 'sine', vol: 0.012, slide: 0.7, dest: out }); }, 2500, 7000]],
+  },
+  hall_calm: {
+    layers: [{ type: 'bandpass', f: 460, q: 0.9, vol: 0.03, lfo: 0.09, depth: 0.8 }, { type: 'lowpass', f: 130, q: 0.7, vol: 0.035, lfo: 0.05, depth: 0.4 }],
+    drones: [[55, 0.02], [110, 0.006]],
+    events: [],
+  },
+  draft: {
+    layers: [{ type: 'lowpass', f: 260, q: 0.8, vol: 0.075, lfo: 0.2, depth: 0.6 }, { type: 'bandpass', f: 700, q: 2, vol: 0.02, lfo: 0.13, depth: 0.9 }],
+    events: [
+      [out => noise(0.025 + Math.random() * 0.03, { vol: 0.03, f0: 4000 + Math.random() * 2000, f1: 2500, q: 1.5, dest: out }), 60, 420],     // torch crackle
+      [out => { const f = 1200 + Math.random() * 500; for (let k = 0; k < 3; k++) tone(f, 0.12, { type: 'sine', vol: 0.045 / (1 + k * 1.6), slide: 0.6, delay: k * 0.28, dest: out }); }, 2600, 6200],   // drip, echoing down the stair
+    ],
+  },
+  candles: {
+    layers: [{ type: 'bandpass', f: 420, q: 0.8, vol: 0.035, lfo: 0.09, depth: 0.7 }, { type: 'lowpass', f: 200, q: 0.7, vol: 0.02, lfo: 0.06, depth: 0.5 }],
+    events: [[out => noise(0.02 + Math.random() * 0.02, { vol: 0.016, f0: 3800, f1: 2200, q: 2, dest: out }), 150, 800],
+             [out => tone(2400 + Math.random() * 900, 0.5, { type: 'sine', vol: 0.006, slide: 0.98, dest: out }), 3500, 9000]],      // a faint high shimmer
+  },
+};
+function thunder(out, delay, dur, vol) {                          // low rolling rumble that swells, then trails off
+  if (!ctx) return;
+  const t = ctx.currentTime + delay, s = ctx.createBufferSource(); s.buffer = noiseLoop();
+  const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(260, t); f.frequency.exponentialRampToValueAtTime(70, t + dur); f.Q.value = 0.8;
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.18); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * 2); s.stop(t + dur + 0.1);
+}
+let amb = null;
+const Ambience = {
+  start(name) {
+    const def = AMB[name]; if (!def || !ensure()) return;
+    this.stop(true);
+    const out = ctx.createGain(); out.gain.setValueAtTime(0, ctx.currentTime); out.gain.linearRampToValueAtTime(0.45, ctx.currentTime + 1.4); out.connect(sfxGain);
+    const nodes = [], timers = [];
+    for (const L of def.layers) {
+      const s = ctx.createBufferSource(); s.buffer = noiseLoop(); s.loop = true; s.playbackRate.value = 0.9 + Math.random() * 0.2;
+      const flt = ctx.createBiquadFilter(); flt.type = L.type; flt.frequency.value = L.f; flt.Q.value = L.q;
+      const g = ctx.createGain(); g.gain.value = L.vol;
+      if (L.lfo) { const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.value = L.lfo; og.gain.value = L.vol * L.depth; o.connect(og); og.connect(g.gain); o.start(); nodes.push(o); }
+      s.connect(flt); flt.connect(g); g.connect(out); s.start(0, Math.random() * 2); nodes.push(s);
+    }
+    for (const [f, v] of def.drones || []) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), lf = ctx.createOscillator(), lg = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f; g.gain.value = v; lf.frequency.value = 0.06 + Math.random() * 0.05; lg.gain.value = v * 0.5;
+      lf.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(out); o.start(); lf.start(); nodes.push(o, lf);
+    }
+    const run = ([fn, lo, hi]) => { const tick = () => { if (!muted) fn(out); timers.push(setTimeout(tick, lo + Math.random() * (hi - lo))); }; timers.push(setTimeout(tick, lo * Math.random())); };
+    (def.events || []).forEach(run);
+    if (def.onLoop) { const go = () => { if (!muted) def.onLoop(out); timers.push(setTimeout(go, def.loopMs)); }; go(); }
+    amb = { out, nodes, timers };
+  },
+  stop(now = false) {
+    if (!amb || !ctx) return;
+    const { out, nodes, timers } = amb; amb = null;
+    timers.forEach(clearTimeout);
+    const t = ctx.currentTime, fade = now ? 0.05 : 0.7;
+    out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(out.gain.value, t); out.gain.linearRampToValueAtTime(0, t + fade);
+    setTimeout(() => { nodes.forEach(n => { try { n.stop(); } catch (e) {} }); try { out.disconnect(); } catch (e) {} }, fade * 1000 + 100);
+  },
+};
 export const Sfx = {
   // Called while LOADING is up, in parallel with the models. Title theme and both run loops
   // have to be buffered before the title screen is shown.
@@ -252,6 +339,8 @@ export const Sfx = {
     tone(note(base, combo + 1), 0.3, { type: 'triangle', vol: 0.1, delay: 0.05 });
     noise(0.12, { vol: 0.12, f0: 4000, f1: 9000, q: 1 });
   },
+  ambience(name) { this.unlock(); Ambience.start(name); },        // looping scene bed (rain, hall wind, ...): see AMB
+  ambienceStop() { Ambience.stop(); },
   hit() { tone(140, 0.3, { type: 'sawtooth', vol: 0.2, slide: 0.4 }); noise(0.25, { vol: 0.25, f0: 300, f1: 100, q: 0.8 }); },
   blip(up = true) { this.unlock(); tone(up ? 784 : 659, 0.06, { type: 'square', vol: 0.045 }); },   // menu move
   deny() { this.unlock(); tone(180, 0.12, { type: 'square', vol: 0.06, slide: 0.8 }); },              // locked option

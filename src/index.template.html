@@ -413,6 +413,12 @@
   #cutscene { display: none; position: absolute; inset: 0; z-index: 6; background: #07050c; pointer-events: none; }
   #cutscene.show { display: block; pointer-events: auto; cursor: pointer; }
   #cutscene canvas { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; background: #07050c; }
+  /* looping story backdrop (sceneloop.js): a square pixel-art loop behind the textbox */
+  #sceneloop { display: none; position: absolute; inset: 0; z-index: 4; box-sizing: border-box; padding: calc(var(--hs)*4px) 0 calc(var(--hs)*76px); background: #07050c; pointer-events: none; }   /* the picture sits above the textbox, never under it */
+  #sceneloop.show { display: block; }
+  #sceneloop img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; opacity: 0; transition: opacity .6s steps(6); }
+  #sceneloop.ready img { opacity: 1; }
+  body.looping .ingame { visibility: hidden; }
   body.cutscening .ingame { visibility: hidden; }
   /* dialogue over a clip: above the video, compact, and click-through so any tap still skips the clip */
   body.cutscening #story { z-index: 7; pointer-events: none; cursor: default; bottom: calc(var(--hs)*6px); }
@@ -474,6 +480,7 @@
     <div id="realm" class="px-panel ingame"><span class="spr-tag_living"></span></div>
     <div id="note"></div>
     <div id="story"></div>
+    <div id="sceneloop"><img alt="" draggable="false"></div>
     <div id="cutscene"><canvas width="320" height="180"></canvas></div>
     <div id="crossbtn" class="ingame"><div class="ring px-panel"><span class="spr-icon_lantern"></span></div>TAP x2</div>
     <div id="overlay"></div>

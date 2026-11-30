@@ -61,8 +61,7 @@ test.describe('story', () => {
     expect(await page.locator('#story .st-face').getAttribute('data-mood')).toBe('curious');
     await playThrough(page);
     expect(pos).toBeNull();
-    await page.evaluate(() => window.__GS.story.play('ending'));
-    await page.evaluate(() => { window.__GS.story.advance(); window.__GS.stepSim(0.3, 1); window.__GS.story.advance(); });   // -> line 1, 'sleepy'
+    await page.evaluate(() => window.__GS.story.play('overtime'));                                                          // line 0, 'sleepy'
     expect(await page.locator('#story .st-face').getAttribute('data-mood')).toBe('sleepy');
     expect(await page.locator('#story .st-face').getAttribute('style')).toContain('background-position:100% 100%');
   });
@@ -220,7 +219,7 @@ test.describe('cutscene', () => {
     await expect(page.locator('#story.show .story-box.cine')).toBeVisible();
     await expect(page.locator('#story .st-name')).toHaveText(/caretaker/i);
     expect(await page.locator('#story .st-face').getAttribute('data-mood')).toBe('curious');
-    expect(await page.locator('#story .st-vis').textContent()).toMatch(/^BOTH|^Both/i);
+    expect(await page.locator('#story .st-vis').textContent()).toMatch(/^The letter/i);
     await expect(page.locator('#story .st-skip, #story .st-prompt')).toHaveCount(0);   // the clip paces it: no skip button or prompt of its own
     await page.evaluate(() => window.__GS.cutscene.end());
     await expect(page.locator('#story')).toBeHidden();
@@ -254,5 +253,52 @@ test.describe('cutscene', () => {
     await page.evaluate(() => window.__GS.startGame({ mode: 'night' }));
     expect((await info(page)).state).toBe('story');
     expect((await info(page)).id).toBe('intro');
+  });
+});
+
+test.describe('looping scene backdrops', () => {
+  const SCENES = [['after:forgotten_gardens', 'spiral-loop', 'draft'], ['after:catacombs', 'hall-loop', 'hall'], ['after:last_ward', 'hall-still-loop', 'hall_calm'], ['after:hollow_grounds', 'stairs-loop', 'candles'], ['ending', 'grave-loop', 'rain']];
+
+  test('LOOP-01 every loop named in story.json ships in cutscenes/, is an animated WebP that loops forever, and has an ambience bed', async () => {
+    const fs = require('fs'), path = require('path');
+    const data = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'story.json'), 'utf8'));
+    const named = Object.entries(data.scenes).filter(([, d]) => !Array.isArray(d) && d.loop);
+    expect(named.map(([k]) => k).sort()).toEqual(SCENES.map(s => s[0]).sort());
+    for (const [id, d] of named) {
+      const f = path.join(__dirname, '..', 'cutscenes', d.loop + '.webp'), b = fs.readFileSync(f);
+      expect(b.toString('latin1', 0, 4) + b.toString('latin1', 8, 12), `${id}: RIFF WEBP`).toBe('RIFFWEBP');
+      expect(b.includes(Buffer.from('ANIM')), `${id}: animated`).toBe(true);
+      expect(b.readUInt16LE(b.indexOf(Buffer.from('ANIM')) + 12), `${id}: loops forever`).toBe(0);
+      expect(typeof d.ambience, `${id}: ambience`).toBe('string');
+      expect(Array.isArray(d.lines) && d.lines.length > 0, `${id}: lines`).toBe(true);
+    }
+  });
+
+  for (const [scene, loop, amb] of SCENES) {
+    test(`LOOP-02 ${scene}: the ${loop} backdrop shows behind the text for as long as it is read, with its ambience, and goes away after`, async ({ page }) => {
+      await boot(page, { story: true });
+      await page.evaluate(id => window.__GS.story.play(id, () => { window.__done = true; }), scene);
+      await expect(page.locator('#sceneloop.show.ready')).toBeVisible({ timeout: 8000 });
+      expect(await page.evaluate(() => document.querySelector('#sceneloop img').naturalWidth)).toBe(360);
+      await page.waitForFunction(() => window.__GS.story.info()?.ambience, null, { timeout: 8000 });
+      const i = await page.evaluate(() => window.__GS.story.info());
+      expect([i.loop, i.ambience]).toEqual([loop, amb]);
+      await expect(page.locator('#story .story-box')).toBeVisible();                       // the text sits over the picture
+      await page.waitForTimeout(1500);                                                       // reading takes as long as it takes: the picture stays
+      await expect(page.locator('#sceneloop')).toHaveClass(/show/);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#sceneloop')).toBeHidden();
+      expect(await page.evaluate(() => [window.__done, !!window.__GS.story.info(), document.body.classList.contains('looping')])).toEqual([true, false, false]);
+    });
+  }
+
+  test('LOOP-03 if the picture cannot load, the scene is just the textbox', async ({ page }) => {
+    await page.route('**/cutscenes/grave-loop.webp', r => r.abort());
+    await boot(page, { story: true });
+    await page.evaluate(() => window.__GS.story.play('ending'));
+    await expect(page.locator('#story .story-box')).toBeVisible();
+    await page.waitForTimeout(600);
+    await expect(page.locator('#sceneloop')).toBeHidden();
+    expect((await page.evaluate(() => window.__GS.story.info())).ambience).toBe('');
   });
 });

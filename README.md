@@ -18,7 +18,7 @@ You can choose one relic after clearing each of the first five courts.
 - **Caretaker's Key:** Increases dash distance.
 - **Spirit Bubble:** Blocks one hit, even at full health, and disappears after use.
 
-Banished ghosts can drop pickups. Parcels put found items in the bag (three of each): Paper, Brass, and Spirit lanterns as decoys, the Spellbook Turret, and the Bellstone. Keys 1 to 5 use them from play.
+Banished ghosts can drop pickups. Parcels put found items in the bag (three in total): Paper, Brass, and Spirit lanterns as decoys, the Spellbook Turret, and the Bellstone. Keys 1 to 5 use them from play.
 
 ![Six courts](docs/readme/cards/head-six-courts.png)
 
