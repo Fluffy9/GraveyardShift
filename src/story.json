@@ -58,7 +58,7 @@
         "fx": "shake"
       }
     ],
-    "after:old_churchyard": [
+    "after:old_churchyard": { "loop": "hall-still-loop", "ambience": "hall_calm", "lines": [
       {
         "mood": "relieved",
         "text": "One court down. Nobody complained. Probably."
@@ -71,7 +71,7 @@
         "mood": "nervous",
         "text": "There's a bell carved into the gatepost, same as the seal on that letter. And it's so {tremble:quiet} in here."
       }
-    ],
+    ] },
     "after:forgotten_gardens": {
       "loop": "spiral-loop",
       "ambience": "draft",
@@ -111,7 +111,7 @@
       ]
     },
     "after:last_ward": {
-      "loop": "hall-still-loop",
+      "loop": "stairs-loop",
       "ambience": "hall_calm",
       "lines": [
         {
@@ -150,6 +150,40 @@
           "mood": "determined",
           "text": "Last stop. Then I clock out.",
           "fx": "pop"
+        },
+        {
+          "loop": "keeper-idle-loop",
+          "mood": "determined",
+          "text": "Top of the stairs. The bell hangs where it always did, silent and {tremble:enormous}."
+        },
+        {
+          "who": "warden",
+          "loop": "warden-idle-loop",
+          "music": "boss",
+          "mood": "serious",
+          "text": "Nine o'clock. {pulse:Punctual.} Nobody ever is."
+        },
+        {
+          "loop": "keeper-idle-loop",
+          "mood": "curious",
+          "text": "You sent the letter."
+        },
+        {
+          "who": "warden",
+          "loop": "warden-idle-loop",
+          "mood": "melancholic",
+          "text": "A hundred of them. You are the first to answer."
+        },
+        {
+          "who": "warden",
+          "loop": "warden-idle-orbit-loop",
+          "mood": "serious",
+          "text": "The bell needs a keeper. {hot:Only one.} Prove it is you."
+        },
+        {
+          "loop": "keeper-idle-loop",
+          "mood": "determined",
+          "text": "Fine. {pulse:Clocking in.}"
         }
       ]
     },
@@ -167,7 +201,7 @@
         },
         {
           "mood": "thinking",
-          "text": "He sent the letter, I think. Somebody had to finish the job."
+          "text": "A hundred letters, and I was the first to answer. Somebody had to finish the job."
         },
         {
           "mood": "sleepy",

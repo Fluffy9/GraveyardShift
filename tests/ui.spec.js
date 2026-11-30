@@ -123,8 +123,11 @@ test('pause menu: tabs, volume sliders (persisted), resume and restart', async (
 
   await panel.getByRole('tab', { name: menuTab('credits') }).click();
   await expect(panel.locator('.menu-tab.on')).toHaveText(menuTab('credits'));
-  await expect(panel.locator('.menu-credit')).toContainText(snippet(m.credits.items[0].body, 80));
-  await expect(panel.locator('.menu-credit a')).toHaveAttribute('href', 'https://szatanik-studio.itch.io/');
+  await expect(panel.locator('.menu-credit')).toHaveCount(m.credits.items.length);
+  for (const [i, it] of m.credits.items.entries()) await expect(panel.locator('.menu-credit').nth(i)).toContainText(snippet(it.body, 80));
+  await expect(panel.locator('.menu-credit').filter({ hasText: 'Justin Bright' })).toHaveCount(1);                     // the chiptune
+  await expect(panel.locator('.menu-credit a[href="https://szatanik-studio.itch.io/"]')).toHaveCount(1);
+  await expect(panel.locator('.menu-credit a[href="https://github.com/siliconjungle/shapeshift-labs-ink-studio"]')).toHaveCount(1);   // Ink Studio
 
   await panel.getByRole('tab', { name: menuTab('settings') }).click();
   const sfx = panel.locator('#vol-sfx'), music = panel.locator('#vol-music');

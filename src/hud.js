@@ -17,7 +17,7 @@ export const setHudLine = fn => { hudLine = fn; };
 
 const $ = id => document.getElementById(id);
 export const hud = { hearts: $('hearts'), clock: $('clock'), phase: $('phase'), bar: $('barfill'), lantern: $('lanternbox'),
-  realm: $('realm'), score: $('score'), combo: $('combo'), overlay: $('overlay'), note: $('note'), story: $('story'), cutscene: $('cutscene'), sceneloop: $('sceneloop'), pops: $('pops'),
+  realm: $('realm'), score: $('score'), combo: $('combo'), overlay: $('overlay'), note: $('note'), story: $('story'), cutscene: $('cutscene'), sceneloop: $('sceneloop'), sceneload: $('sceneload'), pops: $('pops'),
   pause: $('pausebtn'), cross: $('crossbtn'), bag: $('bagbtn'), items: $('itembar') };
 
 // ---------- overlays ----------

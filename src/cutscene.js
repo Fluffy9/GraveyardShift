@@ -12,10 +12,11 @@ import { S } from './state.js';
 import { hud } from './hud.js';
 import { Sfx } from './sfx.js';
 import { emitEvent } from './sim/events.js';
+import { loadAsset, watchProgress, beginLoad, setLoadProgress, endLoad } from './assetload.js';
 import { boxHTML, paintBox, lineText, lineSpeed, lineSfx, boxFx, speakerOf } from './textbox.js';
 
 const DIR = 'cutscenes/', EXT = '.gsv';
-const GRACE_MS = 350, LOAD_MS = 5000, CPS = 30, FADE_STEPS = 6;
+const GRACE_MS = 350, LOAD_MS = 15000, CPS = 30, FADE_STEPS = 6;
 const KEY = 'gs.cutscene';
 let off = false;
 try { off = localStorage.getItem(KEY) === '0'; } catch { /* storage blocked: cutscenes stay on */ }
@@ -28,12 +29,11 @@ const warmed = new Set();
 export function prefetchCutscene(clip) {
   if (!clip || off || warmed.has(clip) || slow() || typeof fetch !== 'function') return;
   warmed.add(clip);
-  const go = () => loadClip(clip).catch(() => warmed.delete(clip));
+  const go = () => loadClip(clip).promise.catch(() => warmed.delete(clip));
   (window.requestIdleCallback || (f => setTimeout(f, 800)))(go);
 }
 
 // ---- .gsv decoding ----
-const clips = new Map();                                                    // name -> Promise<{ w, h, fps, n, pal, frames }>
 async function inflate(bytes) {
   return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
 }
@@ -51,14 +51,7 @@ async function decode(buf) {
   }
   return { w, h, fps, n, pal, frames };
 }
-function loadClip(name) {
-  if (!clips.has(name)) {
-    const p = fetch(urlOf(name)).then(r => { if (!r.ok) throw new Error('clip ' + r.status); return r.arrayBuffer(); }).then(decode);
-    p.catch(() => clips.delete(name));
-    clips.set(name, p);
-  }
-  return clips.get(name);
-}
+const loadClip = name => loadAsset('clip:' + name, urlOf(name), decode);                  // -> { promise, p, listeners }
 
 let id = '', scene = null, done = null, shownAt = 0, loadTimer = 0, playing = false, raf = 0, curLine = null, shownCh = 0;
 let clip = null, t = 0, last = 0, painted = -1, img = null, ctx = null;
@@ -70,7 +63,7 @@ function end(played) {
   if (!id) return;
   const cb = done, was = id;
   id = ''; scene = null; done = null; playing = false; curLine = null; clearTimeout(loadTimer); cancelAnimationFrame(raf);
-  clip = null; video.classList.remove('rumble'); hud.cutscene.classList.remove('show'); document.body.classList.remove('cutscening');
+  endLoad(); clip = null; video.classList.remove('rumble'); hud.cutscene.classList.remove('show'); document.body.classList.remove('cutscening');
   hud.story.classList.remove('show'); hud.story.innerHTML = ''; video.style.opacity = '';
   if (S.state === 'cutscene') S.state = 'playing';
   emitEvent('cutscene_ended', { id: was, played });
@@ -130,11 +123,13 @@ export function playCutscene(sceneId, def, onFinish) {
   hud.cutscene.classList.add('show'); document.body.classList.add('cutscening');
   loadTimer = setTimeout(() => { if (!playing) end(false); }, LOAD_MS);       // never trap the player behind a clip that cannot play
   const mine = sceneId;
-  loadClip(def.clip).then(c => {
+  const entry = loadClip(def.clip), lt = beginLoad(), stop = watchProgress(entry, setLoadProgress);
+  entry.promise.then(c => {
+    stop(); endLoad(lt);
     if (id !== mine) return;
     video.width = c.w; video.height = c.h; ctx = video.getContext('2d'); img = ctx.createImageData(c.w, c.h);
-    clip = c; t = 0; painted = -1; last = performance.now(); playing = true; clearTimeout(loadTimer);
-  }).catch(() => { if (id === mine) end(false); });
+    clip = c; t = 0; painted = -1; last = performance.now(); shownAt = last; playing = true; clearTimeout(loadTimer);
+  }).catch(() => { stop(); endLoad(lt); if (id === mine) end(false); });
   raf = requestAnimationFrame(frame);
   emitEvent('cutscene_started', { id: sceneId, clip: def.clip });
   return true;

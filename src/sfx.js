@@ -2,8 +2,8 @@
 // Separate SFX / music buses with persisted volumes.
 import { fx } from './sim/rng.js';
 const SETTINGS_KEY = 'gs_settings';
-let ctx, master, sfxGain, musicGain, gameG, titleG;
-let muted = false, musicOn = false, titleWanted = false, musicTimer = null;
+let ctx, master, sfxGain, musicGain, gameG, titleG, sceneG, bossG;
+let muted = false, musicOn = false, titleWanted = false, musicTimer = null, sceneOn = false, bossOn = false;   // sceneOn: story-scene chiptune; bossOn: boss theme
 let sfxVol = 0.7, musicVol = 0.55;
 
 function loadSettings() {
@@ -32,6 +32,8 @@ function ensure() {
   musicGain = ctx.createGain(); musicGain.gain.value = muted ? 0 : musicVol; musicGain.connect(master);
   gameG = ctx.createGain(); gameG.gain.value = 0; gameG.connect(musicGain);     // in-run score
   titleG = ctx.createGain(); titleG.gain.value = 0; titleG.connect(musicGain);   // title / mode-select theme
+  sceneG = ctx.createGain(); sceneG.gain.value = 0; sceneG.connect(musicGain);   // story-scene chiptune (takes over from the run score)
+  bossG = ctx.createGain(); bossG.gain.value = 0; bossG.connect(musicGain);      // the Hollow Warden's theme
   return true;
 }
 function applyVolumes() {
@@ -40,7 +42,10 @@ function applyVolumes() {
   sfxGain.gain.value = sfxVol;
   const ramp = (g, v, t) => { g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setValueAtTime(g.gain.value, ctx.currentTime); g.gain.linearRampToValueAtTime(v, ctx.currentTime + t); };
   ramp(musicGain, muted ? 0 : musicVol, 0.15);
-  ramp(gameG, (musicOn && !titleHold) ? 1 : 0, 0.2);     // run score waits while the title theme is held, so they never play together
+  const run = musicOn && !titleHold;                       // the run score waits while the title theme is held, so they never play together
+  ramp(gameG, run && !sceneOn && !bossOn ? 1 : 0, 0.2);
+  ramp(bossG, run && bossOn && !sceneOn ? 1 : 0, 0.5);
+  ramp(sceneG, run && sceneOn ? 0.5 : 0, 0.6);              // the chiptune is mastered hot: 0.5 sits it level with the run score
   ramp(titleG, (titleWanted || titleHold) ? 1 : 0, 0.2);
 }
 function tone(freq, dur, { type = 'square', vol = 0.15, slide = 0, delay = 0, attack = 0.005, dest } = {}) {
@@ -94,6 +99,23 @@ function applyTheme() {
     if (titleEl.readyState < 2) titleEl.addEventListener('canplay', kick, { once: true });
   } else titleTimer = setTimeout(() => { if (!titleWanted && titleEl) titleEl.pause(); }, 450);
   applyVolumes();
+}
+// On-demand loops that take over from the run score: the boss theme and the story-scene chiptune. Never preloaded with the page;
+// warm() starts the download while the player is busy, and start/stop only fade buses, so switching is smooth.
+const TRACKS = { boss: 'audio/boss_theme_loop.ogg', scene: 'audio/story_chiptune.ogg' };
+const trk = {};
+function trackEl(name) { if (!trk[name]) { try { trk[name] = { el: bareLoop(TRACKS[name]), wired: false }; } catch (e) { return null; } } return trk[name]; }
+function playTrack(name, restart) {
+  const t = trackEl(name); if (!t || !ensure()) return;
+  if (!t.wired) { try { ctx.createMediaElementSource(t.el).connect(name === 'boss' ? bossG : sceneG); t.wired = true; } catch (e) { return; } }
+  clearTimeout(t.timer);
+  if (restart) { try { t.el.currentTime = 0; } catch (e) {} }
+  const kick = () => t.el.play().catch(() => {});
+  kick(); if (t.el.readyState < 2) t.el.addEventListener('canplay', kick, { once: true });
+}
+function stopTrack(name) {
+  const t = trk[name]; if (!t) return;
+  clearTimeout(t.timer); t.timer = setTimeout(() => { if (!(name === 'boss' ? bossOn : sceneOn)) t.el.pause(); }, 900);
 }
 const SWAP_LEAD = 0.27, XFADE = 0.25, MAX_DRIFT = 0.03;
 let loops = null, loopsFailed = false, loopRealm = 0, swapBuf = null, pauseTimer = null;
@@ -313,12 +335,26 @@ export const Sfx = {
   },
   music(on) {
     if (!ensure()) return;
-    musicOn = on;
+    musicOn = on; bossOn = false; sceneOn = false; stopTrack('boss'); stopTrack('scene');
     applyVolumes();
     if (on) {
       startLoops();
       if (!loopsUsable() && !musicTimer) musicTimer = setInterval(musicTick, 230);
     } else stopLoops();
+  },
+  // The boss theme (a single loop; the run score steps aside while it plays) and the story-scene chiptune (continues where it left off, restart=true
+  // for the intro). Both only fade buses, and stop their element once silent.
+  musicState() { return { run: musicOn, scene: sceneOn, boss: bossOn }; },        // test hook
+  warm(name) { if (!trk[name] && TRACKS[name]) trackEl(name); },
+  bossMusic(on, restart = false) {
+    if (on === bossOn && !restart) return;
+    bossOn = on; if (on) playTrack('boss', true); else stopTrack('boss');
+    if (ctx) applyVolumes();
+  },
+  sceneMusic(on, restart = false) {
+    if (on === sceneOn && !restart) return;
+    sceneOn = on; if (on) playTrack('scene', restart); else stopTrack('scene');
+    if (ctx) applyVolumes();
   },
   // crossing realms: the whoosh, then the score swaps living <-> spirit
   cross(realm) {

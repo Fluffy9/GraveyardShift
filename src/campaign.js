@@ -19,6 +19,7 @@ import { setStage, stageLevel } from './stage.js';
 import { showSet } from './sets.js';
 import { loot, giveBubble, snapshotLoot, restoreLoot, clearLootField } from './loot.js';
 import { playScene, prefetchScene } from './story.js';
+import { Sfx } from './sfx.js';
 import { campaign, level } from './campaign/state.js';
 import * as rounds from './campaign/rounds.js';
 import * as wards from './campaign/wards.js';
@@ -67,6 +68,7 @@ function enterLevel(saveEntry = true) {
   kind(lv).init(lv);
   if (saveEntry) campaign.entry = { index: campaign.index, hp: S.hp, score: S.score, relics: [...campaign.relics], banished: S.banished, elapsed: S.elapsed, loot: snapshotLoot() };
   showSet(lv.id);
+  if (lv.id === 'hollow_grounds') Sfx.warm('boss');   // the Warden's theme, fetched while the player is on the last court before the tower
   prefetchScene('after:' + lv.id);     // the cutscene that ends this stage, fetched while the player is busy
   emitEvent('level_started', { id: lv.id, index: campaign.index + 1 });
 }

@@ -14,6 +14,7 @@ import { spawnEnemy, removeEnemy } from '../entities.js';
 import { emitEvent } from '../sim/events.js';
 import { rng } from '../sim/rng.js';
 import { playScene } from '../story.js';
+import { Sfx } from '../sfx.js';
 import { campaign, exposed } from './state.js';
 import * as gears from './gears.js';
 
@@ -27,9 +28,10 @@ export function bossPhase() {
   if (f >= 0.75) return 0; if (f >= 5 / 12) return 1; return 2;
 }
 
-export function clear() { campaign.boss = null; campaign.attacks = []; gears.clear(); }
+export function clear() { campaign.boss = null; campaign.attacks = []; gears.clear(); Sfx.bossMusic(false); }
 
 export function init() {
+  Sfx.bossMusic(true);                                        // the Warden's theme takes over from the run score
   campaign.boss = { hp: T.campaign.bossHp, realm: 1, cd: T.campaign.bossFirstAttack, hitThisDash: false, pos: new THREE.Vector2(0, 0), vel: new THREE.Vector2(), mode: 'patrol', modeT: 0, wp: 0, n: 0, corner: 0, target: null, ringed: false, swept: false, decoys: [], flipT: T.campaign.bossFlip, flipTold: false };
   campaign.attacks = []; gears.init();
   for (let i = 0; i < T.campaign.bossStartAdds; i++) spawnEnemy({ wisp: false, realm: i % 2, pos: new THREE.Vector2(Math.cos(i) * 4, Math.sin(i) * 3) });
@@ -220,7 +222,7 @@ export function bossHit() {
   if (b.hp <= 0) {
     [...world.enemies].forEach(removeEnemy);
     campaign.attacks = []; campaign.gears = []; b.decoys = [];
-    emitEvent('boss_defeated', {});
+    emitEvent('boss_defeated', {}); Sfx.bossMusic(false);
     campaign.pending = 'clear';
     return 'dead';
   }

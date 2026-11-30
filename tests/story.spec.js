@@ -183,7 +183,7 @@ test.describe('cutscene', () => {
     expect(await page.evaluate(() => window.__GS.S.state)).toBe('cutscene');
     await expect(page.locator('#cutscene.show canvas')).toBeVisible();
     await page.waitForFunction(() => window.__GS.cutscene.info()?.playing, null, { timeout: 8000 });   // the clip really plays
-    await page.keyboard.press('Space');                                                              // inside the grace period: ignored
+    await page.keyboard.press('Space');                                                              // inside the grace period (counted from the first frame): ignored
     expect(await page.evaluate(() => window.__GS.S.state)).toBe('cutscene');
     await page.waitForTimeout(450);
     await page.keyboard.press('Space');
@@ -257,7 +257,7 @@ test.describe('cutscene', () => {
 });
 
 test.describe('looping scene backdrops', () => {
-  const SCENES = [['after:forgotten_gardens', 'spiral-loop', 'draft'], ['after:catacombs', 'hall-loop', 'hall'], ['after:last_ward', 'hall-still-loop', 'hall_calm'], ['after:hollow_grounds', 'stairs-loop', 'candles'], ['ending', 'grave-loop', 'rain']];
+  const SCENES = [['after:old_churchyard', 'hall-still-loop', 'hall_calm'], ['after:forgotten_gardens', 'spiral-loop', 'draft'], ['after:catacombs', 'hall-loop', 'hall'], ['after:last_ward', 'stairs-loop', 'hall_calm'], ['after:hollow_grounds', 'stairs-loop', 'candles'], ['ending', 'grave-loop', 'rain']];
 
   test('LOOP-01 every loop named in story.json ships in cutscenes/, is an animated WebP that loops forever, and has an ambience bed', async () => {
     const fs = require('fs'), path = require('path');
@@ -265,10 +265,12 @@ test.describe('looping scene backdrops', () => {
     const named = Object.entries(data.scenes).filter(([, d]) => !Array.isArray(d) && d.loop);
     expect(named.map(([k]) => k).sort()).toEqual(SCENES.map(s => s[0]).sort());
     for (const [id, d] of named) {
-      const f = path.join(__dirname, '..', 'cutscenes', d.loop + '.webp'), b = fs.readFileSync(f);
-      expect(b.toString('latin1', 0, 4) + b.toString('latin1', 8, 12), `${id}: RIFF WEBP`).toBe('RIFFWEBP');
-      expect(b.includes(Buffer.from('ANIM')), `${id}: animated`).toBe(true);
-      expect(b.readUInt16LE(b.indexOf(Buffer.from('ANIM')) + 12), `${id}: loops forever`).toBe(0);
+      for (const name of new Set([d.loop, ...d.lines.map(l => l.loop).filter(Boolean)])) {          // the scene's picture and any per-line cuts
+        const b = fs.readFileSync(path.join(__dirname, '..', 'cutscenes', name + '.webp'));
+        expect(b.toString('latin1', 0, 4) + b.toString('latin1', 8, 12), `${id}: ${name} RIFF WEBP`).toBe('RIFFWEBP');
+        expect(b.includes(Buffer.from('ANIM')), `${id}: ${name} animated`).toBe(true);
+        expect(b.readUInt16LE(b.indexOf(Buffer.from('ANIM')) + 12), `${id}: ${name} loops forever`).toBe(0);
+      }
       expect(typeof d.ambience, `${id}: ambience`).toBe('string');
       expect(Array.isArray(d.lines) && d.lines.length > 0, `${id}: lines`).toBe(true);
     }
@@ -292,6 +294,24 @@ test.describe('looping scene backdrops', () => {
     });
   }
 
+  test('LOOP-04 the Warden scene cuts between the Caretaker and the Warden, and the boss theme starts on his first line', async ({ page }) => {
+    await boot(page, { story: true });
+    await page.evaluate(() => { const G = window.__GS; G.startGame({ mode: 'night' }); G.story.skip(); G.sfx.music(true); G.loadLevel('bell_tower'); G.story.play('after:hollow_grounds'); });
+    const want = ['stairs-loop', 'stairs-loop', 'stairs-loop', 'stairs-loop', 'keeper-idle-loop', 'warden-idle-loop', 'keeper-idle-loop', 'warden-idle-loop', 'warden-idle-orbit-loop', 'keeper-idle-loop'];
+    const st = () => page.evaluate(() => ({ i: window.__GS.story.info(), m: window.__GS.sfx.musicState() }));
+    for (let n = 0; n < want.length; n++) {
+      await page.waitForSelector('#sceneloop.ready', { timeout: 10000 });
+      await page.waitForFunction(i => window.__GS.story.info()?.line === i, n, { timeout: 5000 });
+      const { i, m } = await st();
+      expect(i.loop, `line ${n} picture`).toBe(want[n]);
+      expect(m.scene, `line ${n} chiptune`).toBe(n < 5);                                    // the chiptune until the Warden speaks...
+      if (n >= 5) expect(m.boss, `line ${n} boss theme`).toBe(true);                       // ...then his theme
+      await page.evaluate(() => { window.__GS.story.advance(); window.__GS.stepSim(0.3, 1); window.__GS.story.advance(); });
+    }
+    expect(await page.evaluate(() => window.__GS.story.info())).toBeNull();
+    expect(await page.evaluate(() => window.__GS.sfx.musicState())).toMatchObject({ scene: false, boss: true });   // the fight starts with the theme already playing
+  });
+
   test('LOOP-03 if the picture cannot load, the scene is just the textbox', async ({ page }) => {
     await page.route('**/cutscenes/grave-loop.webp', r => r.abort());
     await boot(page, { story: true });
@@ -300,5 +320,90 @@ test.describe('looping scene backdrops', () => {
     await page.waitForTimeout(600);
     await expect(page.locator('#sceneloop')).toBeHidden();
     expect((await page.evaluate(() => window.__GS.story.info())).ambience).toBe('');
+  });
+});
+
+test.describe('music', () => {
+  test('MUS-01 the chiptune plays under scenes with a picture (looping scenes and the intro) and stops when they end', async ({ page }) => {
+    const reqs = [];
+    page.on('response', r => { if (r.url().endsWith('.ogg') && r.status() === 200) reqs.push(r.url().split('/').pop()); });
+    await boot(page, { story: true });
+    await page.evaluate(() => window.__GS.story.play('after:catacombs'));
+    expect(await page.evaluate(() => window.__GS.sfx.musicState().scene)).toBe(true);
+    await expect.poll(() => reqs.includes('story_chiptune.ogg')).toBe(true);                 // fetched on demand
+    await page.keyboard.press('Escape');
+    expect(await page.evaluate(() => window.__GS.sfx.musicState().scene)).toBe(false);
+    await page.evaluate(() => window.__GS.story.play('overtime'));              // a plain textbox scene: no chiptune
+    expect(await page.evaluate(() => window.__GS.sfx.musicState().scene)).toBe(false);
+  });
+
+  test('MUS-02 the boss fight has its own theme: on when the Warden appears, off when he falls, back on after a retry', async ({ page }) => {
+    const reqs = [];
+    page.on('response', r => { if (r.url().endsWith('.ogg') && r.status() === 200) reqs.push(r.url().split('/').pop()); });
+    await boot(page);
+    const st = () => page.evaluate(() => window.__GS.sfx.musicState());
+    await page.evaluate(() => { const G = window.__GS; G.startGame({ mode: 'night' }); G.story.skip(); G.sfx.music(true); });
+    expect((await st()).boss).toBe(false);
+    await page.evaluate(() => window.__GS.loadLevel('bell_tower'));
+    expect(await st()).toMatchObject({ run: true, boss: true });
+    await expect.poll(() => reqs.includes('boss_theme_loop.ogg')).toBe(true);
+    await page.evaluate(() => { const G = window.__GS; G.S.hp = 0; G.finish(false); });       // lose
+    expect((await st()).run).toBe(false);
+    await page.evaluate(() => window.__GS.restartRun());                                      // retry the tower
+    expect(await st()).toMatchObject({ run: true, boss: true });
+    await page.evaluate(() => window.__GS.loadLevel('catacombs'));                            // leaving the tower
+    expect((await st()).boss).toBe(false);
+  });
+});
+
+test.describe('loading screens', () => {
+  const watchShown = page => page.evaluate(() => { window.__loadShown = 0; new MutationObserver(() => { if (document.getElementById('sceneload').classList.contains('show')) window.__loadShown++; }).observe(document.getElementById('sceneload'), { attributes: true, attributeFilter: ['class'] }); });
+
+  test('LOAD-01 a story picture that is slow to arrive gets a LOADING screen, and the text waits behind it', async ({ page }) => {
+    await page.route('**/cutscenes/grave-loop.webp', async r => { await new Promise(res => setTimeout(res, 1500)); r.continue(); });
+    await boot(page, { story: true });
+    await page.evaluate(() => window.__GS.story.play('ending'));
+    await expect(page.locator('#sceneload.show')).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('#sceneload')).toContainText('LOADING');
+    await page.evaluate(() => window.__GS.stepSim(0.3, 3));
+    expect((await page.evaluate(() => window.__GS.story.info())).shown).toBe(0);            // nothing is typed yet
+    await page.keyboard.press('Space');
+    expect((await page.evaluate(() => window.__GS.story.info())).line).toBe(0);            // and a key cannot skip a line nobody can see
+    await expect(page.locator('#sceneload')).toBeHidden({ timeout: 8000 });
+    await expect(page.locator('#sceneloop.ready')).toBeVisible();
+    await page.evaluate(() => window.__GS.stepSim(0.3, 5));
+    expect((await page.evaluate(() => window.__GS.story.info())).shown).toBeGreaterThan(0);  // the line now types
+  });
+
+  test('LOAD-02 the intro clip shows the LOADING screen while it downloads, then plays', async ({ page }) => {
+    await page.route('**/cutscenes/intro.gsv', async r => { await new Promise(res => setTimeout(res, 1500)); r.continue(); });
+    await boot(page, { story: true, cutscene: true });
+    await page.evaluate(() => window.__GS.startGame({ mode: 'night' }));
+    await expect(page.locator('#sceneload.show')).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('#sceneload')).toBeHidden({ timeout: 10000 });
+    await page.waitForFunction(() => window.__GS.cutscene.info()?.playing, null, { timeout: 8000 });
+  });
+
+  test('LOAD-03 a picture that is already cached never flashes the LOADING screen', async ({ page }) => {
+    await boot(page, { story: true });
+    await page.evaluate(() => window.__GS.story.play('ending'));
+    await page.waitForSelector('#sceneloop.ready', { timeout: 8000 });
+    await page.keyboard.press('Escape');
+    await watchShown(page);
+    await page.evaluate(() => window.__GS.story.play('ending'));
+    await page.waitForSelector('#sceneloop.ready', { timeout: 8000 });
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => window.__loadShown)).toBe(0);
+  });
+
+  test('LOAD-04 a picture that fails to load drops the LOADING screen and plays the plain textbox', async ({ page }) => {
+    await page.route('**/cutscenes/grave-loop.webp', r => r.abort());
+    await boot(page, { story: true });
+    await page.evaluate(() => window.__GS.story.play('ending'));
+    await expect(page.locator('#story .story-box')).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(page.locator('#sceneload')).toBeHidden();
+    await page.evaluate(() => window.__GS.stepSim(0.3, 5));
+    expect((await page.evaluate(() => window.__GS.story.info())).shown).toBeGreaterThan(0);
   });
 });

@@ -84,6 +84,7 @@ export function startGame(opts) {
 // Night Shift: replay the court you are in (hearts / relics / loot from when you entered).
 // Overtime / a finished night: a fresh run.
 export function restartRun() {
+  if (S.mode === 'night' && campaign.on) Sfx.music(true);        // finish() stopped the score; a retry brings it (or the boss theme) back
   if (S.mode === 'night' && campaign.on && retryLevel()) {
     hideNote();
     setOverlay(null);

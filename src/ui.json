@@ -129,6 +129,14 @@
         {
           "title": "Keyboard & touch icons",
           "body": "Pixel keyboard and touch-gesture UI by <a href=\"https://szatanik-studio.itch.io/\" target=\"_blank\" rel=\"noopener noreferrer\">Szatanik Studio</a>."
+        },
+        {
+          "title": "Chiptune music",
+          "body": "Chiptune score by Justin Bright."
+        },
+        {
+          "title": "Cutscenes & story scenes",
+          "body": "Pre-rendered with <a href=\"https://github.com/siliconjungle/shapeshift-labs-ink-studio\" target=\"_blank\" rel=\"noopener noreferrer\">Ink Studio</a> by siliconjungle."
         }
       ]
     },
