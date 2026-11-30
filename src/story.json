@@ -345,14 +345,17 @@
         },
         {
           "who": "narrator",
+          "loop": "lantern-dark-loop",
           "text": "Beside an unmarked grave, a lantern continued to burn."
         },
         {
           "who": "narrator",
+          "loop": "lantern-dark-loop",
           "text": "For a while, there was only the sound of rain."
         },
         {
           "who": "narrator",
+          "loop": "lantern-dark-loop",
           "text": "Then, from somewhere inside the lantern, a bell began to ring."
         }
       ]

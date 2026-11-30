@@ -330,6 +330,18 @@ test.describe('looping scene backdrops', () => {
     expect(await page.evaluate(() => window.__GS.sfx.musicState())).toMatchObject({ scene: false, boss: true });   // the fight starts with the theme already playing
   });
 
+  test('LOOP-05 the ending cuts to its own picture line by line, as story.json says', async ({ page }) => {
+    await boot(page, { story: true });
+    const def = story.scenes.ending, want = def.lines.map(l => l.loop || def.loop);
+    expect(new Set(want).size).toBeGreaterThan(1);                                            // it really does cut
+    await page.evaluate(() => window.__GS.story.play('ending'));
+    for (let n = 0; n < want.length; n++) {
+      await page.waitForFunction(i => window.__GS.story.info()?.line === i, n, { timeout: 10000 });
+      await expect.poll(() => page.evaluate(() => window.__GS.story.info().loop), { timeout: 10000, message: `line ${n} picture` }).toBe(want[n]);
+      await expect.poll(() => page.evaluate(n => { window.__GS.stepSim(0.3, 1); window.__GS.story.advance(); const i = window.__GS.story.info(); return i ? i.line : 1e9; }, n), { timeout: 8000 }).toBeGreaterThan(n);
+    }
+  });
+
   test('LOOP-03 if the picture cannot load, the scene is just the textbox', async ({ page }) => {
     await page.route('**/cutscenes/grave-loop.webp', r => r.abort());
     await boot(page, { story: true });
