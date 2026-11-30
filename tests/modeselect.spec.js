@@ -1,6 +1,7 @@
 // Play-style select screen (src/modeselect.js): TITLE -> SELECT -> run, keyboard + mouse, locked modes,
 // remembered mode, per-mode bests, game-over return, and pixel-grid layout.
 const { test, expect, boot, snap } = require('./boot');
+const { copy } = require('./copy');
 
 test.beforeEach(async ({ page }) => { await boot(page); });
 
@@ -13,7 +14,7 @@ test('Enter on the title opens the select screen with Night Shift highlighted; E
   expect(await selected(page)).toBe('night');
   await expect(page.locator('#overlay')).toHaveClass(/modesel/);
   await expect(page.locator('.ms-card')).toHaveCount(3);
-  await expect(page.locator('.ms-card.sel .ms-name')).toHaveText('NIGHT SHIFT');
+  await expect(page.locator('.ms-card.sel .ms-name')).toHaveText(copy.modeSelect.modes.night.name);
   await page.keyboard.press('Enter');
   expect(await state(page)).toBe('playing');
   const r = await page.evaluate(() => ({ mode: window.__GS.S.mode, round: window.__GS.director.round + 1, phase: window.__GS.director.phase }));
@@ -36,7 +37,7 @@ test('arrows / A-D move and wrap, the description follows, Esc returns to the ti
   await page.keyboard.press('Escape');
   expect(await state(page)).toBe('title');
   await expect(page.locator('#overlay')).not.toHaveClass(/modesel/);
-  await expect(page.locator('#overlay')).toContainText('TO CLOCK IN');
+  await expect(page.locator('#overlay')).toContainText(copy.titleScreen.startSuffix);
 });
 
 test('the locked Quick Shift cannot be started', async ({ page }) => {
@@ -115,7 +116,7 @@ test('best scores are kept per mode', async ({ page }) => {
   const b = await page.evaluate(() => ({ night: localStorage.getItem('gs_best_night'), endless: localStorage.getItem('gs_best') }));
   expect(b).toEqual({ night: '1200', endless: '900' });
   await page.evaluate(() => window.__GS.modeSelect.open());
-  await expect(page.locator('.ms-card').nth(2)).toContainText('BEST 900');
+  await expect(page.locator('.ms-card').nth(2)).toContainText(copy.modeSelect.modes.endless.lines[1][1].replace('{best}', '900'));
 });
 
 test('layout sits on the pixel grid and fits the viewport', async ({ page }) => {

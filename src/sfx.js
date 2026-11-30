@@ -47,7 +47,7 @@ function ramp(g, v, t) {
   if (t <= 0.2 || v0 === v) { g.gain.linearRampToValueAtTime(v, now + t); return; }
   const n = 48, curve = new Float32Array(n);
   for (let i = 0; i < n; i++) { const x = i / (n - 1) * Math.PI / 2; curve[i] = v > v0 ? v0 + (v - v0) * Math.sin(x) : v + (v0 - v) * Math.cos(x); }
-  g.gain.setValueCurveAtTime(curve, now, t);
+  g.gain.setValueCurveAtTime(curve, now + 0.01, t);          // not at `now`: the hold event cancelAndHoldAtTime leaves there would overlap it
 }
 function applyVolumes() {
   if (!ensure()) return;

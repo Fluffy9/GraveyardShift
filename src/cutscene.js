@@ -134,7 +134,7 @@ export function playCutscene(sceneId, def, onFinish) {
   return true;
 }
 export function skipCutscene() { if (id && performance.now() - shownAt >= GRACE_MS) end(true); }
-export const cutsceneInfo = () => id ? { id, t, duration: dur(), playing, line: curLine ? scene.lines.indexOf(curLine) : -1, shown: shownCh } : null;
+export const cutsceneInfo = () => id ? { id, t, duration: dur(), playing, age: performance.now() - shownAt, grace: GRACE_MS, line: curLine ? scene.lines.indexOf(curLine) : -1, shown: shownCh } : null;
 
 if (video) hud.cutscene.addEventListener('click', skipCutscene);
 export function cutsceneKey() { skipCutscene(); }

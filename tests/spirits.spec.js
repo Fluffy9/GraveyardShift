@@ -1,6 +1,7 @@
 // SPIRIT-01..07: the four campaign spirits (Lantern Moth, Bell Imp, Bloom Wraith, Ossuary Choir).
 // Behaviour lives in src/game.js, spawning in src/entities.js, placements in src/levels/registry.js.
 const { test, expect, boot, step } = require('./boot');
+const { copy, snippet } = require('./copy');
 
 test.beforeEach(async ({ page }) => { await boot(page); });
 
@@ -132,5 +133,5 @@ test('SPIRIT-07 first sighting of a new spirit shows its caretaker tip', async (
   await step(page, 0.1);
   const out = await page.evaluate(() => ({ state: window.__GS.S.state, noted: window.__GS.S.notes.has('moth') }));
   expect(out).toEqual({ state: 'tutorial', noted: true });
-  await expect(page.locator('.note-text')).toContainText('Lantern Moths');
+  await expect(page.locator('.note-text')).toContainText(snippet(copy.tips.moth, 24));
 });

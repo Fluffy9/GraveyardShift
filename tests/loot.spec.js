@@ -194,9 +194,11 @@ test('LOOT-13 the bag panel fits inside the viewport on desktop, small windows a
   for (const [w, h] of [[1280, 720], [640, 360], [844, 390], [568, 320]]) {
     await page.setViewportSize({ width: w, height: h });
     await page.evaluate(() => { const G = window.__GS; if (G.S.state !== 'bag') G.openBag(); });
-    const r = await page.locator('.bag-panel').boundingBox();
-    expect(r.y, `${w}x${h} top`).toBeGreaterThanOrEqual(-1); expect(r.y + r.height, `${w}x${h} bottom`).toBeLessThanOrEqual(h + 1);
-    expect(r.x, `${w}x${h} left`).toBeGreaterThanOrEqual(-1); expect(r.x + r.width, `${w}x${h} right`).toBeLessThanOrEqual(w + 1);
+    // the layout follows the resize a frame or two later, so wait for the panel to settle inside the viewport
+    await expect.poll(async () => {
+      const r = await page.locator('.bag-panel').boundingBox();
+      return r && r.y >= -1 && r.y + r.height <= h + 1 && r.x >= -1 && r.x + r.width <= w + 1;
+    }, { message: `${w}x${h}: bag panel inside the viewport`, timeout: 3000 }).toBe(true);
     await page.evaluate(() => window.__GS.closeBag());
   }
 });

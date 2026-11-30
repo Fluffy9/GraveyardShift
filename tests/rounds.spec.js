@@ -1,5 +1,7 @@
 // ROUND-01..06, LVL-01/02 and friends: the Night Shift round director on Level 1 (src/director.js, src/levels/level1.js).
 const { test, expect, boot, snap } = require('./boot');
+const { copy } = require('./copy');
+const roundLabel = (n, total) => copy.rounds.label.replace('{n}', n).replace('{total}', total);
 
 test.beforeEach(async ({ page }) => { await boot(page); });
 
@@ -30,7 +32,7 @@ test('Night Shift starts on Round 1 with the authored line of three SPIRIT wande
   expect(tally(await roster(page))).toEqual({ wanderers: 3, wisps: 0, moths: 0, living: 0, spirit: 3 });
   expect(await count(page, 'round_started')).toBe(1);
   await sim(page, 1 / 60);
-  await expect(page.locator('#phase')).toHaveText('ROUND 1/5');
+  await expect(page.locator('#phase')).toHaveText(roundLabel(1, 5));
 });
 
 test('ROUND-01 last Round 1 enemy banished fires one round_cleared and enters intermission', async ({ page }) => {
@@ -215,7 +217,7 @@ test('OT-03 spawns in an obstacle location never land inside a wall', async ({ p
 test('HUD shows the round (not the Overtime phase) while the intro tip freezes the first tick', async ({ page }) => {
   await page.evaluate(() => { window.__GS.startGame({ mode: 'night' }); window.__GS.stepManual(1 / 60, 1); });
   expect(await page.evaluate(() => window.__GS.S.state)).toBe('tutorial');
-  await expect(page.locator('#phase')).toHaveText('ROUND 1/5');
+  await expect(page.locator('#phase')).toHaveText(roundLabel(1, 5));
 });
 
 test('DASH-SOLID a dash never goes nowhere: aimed into the fountain or a wall it still lands beside it, at full length when it can', async ({ page }) => {
