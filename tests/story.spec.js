@@ -246,18 +246,10 @@ test.describe('cutscene', () => {
     await expect(page.locator('#cutscene')).toBeHidden();                                  // nothing is shown, and the clip is not part of the page
     expect(await page.evaluate(() => performance.getEntriesByType('resource').filter(e => e.name.endsWith('.gsv') && e.startTime < 200).length)).toBe(0);
   });
-
-  test('CUT-07 data-saver connections skip clips and get the textbox', async ({ page }) => {
-    await page.addInitScript(() => { Object.defineProperty(navigator, 'connection', { value: { saveData: true, effectiveType: '4g' } }); });
-    await boot(page, { story: true, cutscene: true });
-    await page.evaluate(() => window.__GS.startGame({ mode: 'night' }));
-    expect((await info(page)).state).toBe('story');
-    expect((await info(page)).id).toBe('intro');
-  });
 });
 
 test.describe('looping scene backdrops', () => {
-  const SCENES = [['after:old_churchyard', 'hall-still-loop', 'hall_calm'], ['after:forgotten_gardens', 'spiral-loop', 'draft'], ['after:catacombs', 'hall-loop', 'hall'], ['after:last_ward', 'stairs-loop', 'hall_calm'], ['after:hollow_grounds', 'stairs-loop', 'candles'], ['ending', 'grave-loop', 'rain']];
+  const SCENES = [['after:old_churchyard', 'desk-loop', 'candles'], ['after:forgotten_gardens', 'spiral-loop', 'draft'], ['after:catacombs', 'hall-loop', 'hall'], ['after:last_ward', 'lantern-loop', 'draft'], ['after:hollow_grounds', 'stairs-loop', 'candles'], ['ending', 'grave-loop', 'rain']];
 
   test('LOOP-01 every loop named in story.json ships in cutscenes/, is an animated WebP that loops forever, and has an ambience bed', async () => {
     const fs = require('fs'), path = require('path');

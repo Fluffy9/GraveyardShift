@@ -58,20 +58,28 @@
         "fx": "shake"
       }
     ],
-    "after:old_churchyard": { "loop": "hall-still-loop", "ambience": "hall_calm", "lines": [
-      {
-        "mood": "relieved",
-        "text": "One court down. Nobody complained. Probably."
-      },
-      {
-        "who": "narrator",
-        "text": "Past the gate lie the Forgotten Gardens. Nobody has watered them in years. The roses have {wave:opinions}."
-      },
-      {
-        "mood": "nervous",
-        "text": "There's a bell carved into the gatepost, same as the seal on that letter. And it's so {tremble:quiet} in here."
-      }
-    ] },
+    "after:old_churchyard": {
+      "loop": "desk-loop",
+      "ambience": "candles",
+      "lines": [
+        {
+          "mood": "relieved",
+          "text": "Churchyard's clear. The vestry door was open, so I'm taking a seat."
+        },
+        {
+          "who": "narrator",
+          "text": "A desk, a spellbook, a crystal ball that {wave:hums} to itself. Every candle is lit. Nobody has been here in years."
+        },
+        {
+          "mood": "curious",
+          "text": "It's a duty log. Same handwriting as the letter. Every page says {pulse:Bell unrung. Keeper wanted.}"
+        },
+        {
+          "mood": "nervous",
+          "text": "Out the back are the Forgotten Gardens, and a bell carved into the gatepost, same as the seal. It's so {tremble:quiet} here."
+        }
+      ]
+    },
     "after:forgotten_gardens": {
       "loop": "spiral-loop",
       "ambience": "draft",
@@ -111,20 +119,24 @@
       ]
     },
     "after:last_ward": {
-      "loop": "stairs-loop",
-      "ambience": "hall_calm",
+      "loop": "lantern-loop",
+      "ambience": "draft",
       "lines": [
         {
           "mood": "relieved",
           "text": "Still standing. {tremble:Barely.} I'm filing that under a win."
         },
         {
+          "who": "narrator",
+          "text": "Past the ward, a mossy stone lantern burns on a heap of rocks. The fireflies keep {wave:circling} it."
+        },
+        {
           "mood": "puzzled",
-          "text": "The {ghost:souls} are loose out here, wandering. They just want somewhere to rest."
+          "text": "The oil should have run dry decades ago. Somebody has kept this flame going."
         },
         {
           "mood": "curious",
-          "text": "There's a shrine in the middle. I can bring them there. Somebody has kept it swept all these years."
+          "text": "The {ghost:souls} drift toward it. They only want somewhere to rest. I can bring them here."
         }
       ]
     },

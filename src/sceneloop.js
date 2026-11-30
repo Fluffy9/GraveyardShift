@@ -8,13 +8,12 @@ import { loadAsset, watchProgress, beginLoad, setLoadProgress, endLoad } from '.
 const DIR = 'cutscenes/', EXT = '.webp', LOAD_CAP_MS = 15000;
 const img = hud.sceneloop?.querySelector('img');
 const warmed = new Set();
-const slow = () => { const c = navigator.connection; return !!c && (c.saveData || /(^|-)[23]g$/.test(c.effectiveType || '')); };
 const urlOf = name => DIR + name + EXT;
 // one download per picture, kept as a blob URL so showing it again (or after a prefetch) is instant
 const fetchLoop = name => loadAsset('loop:' + name, urlOf(name), b => URL.createObjectURL(new Blob([b], { type: 'image/webp' })));
 
 export function prefetchLoop(name) {
-  if (!name || warmed.has(name) || slow() || typeof fetch !== 'function') return;
+  if (!name || warmed.has(name) || typeof fetch !== 'function') return;
   warmed.add(name);
   (window.requestIdleCallback || (f => setTimeout(f, 800)))(() => fetchLoop(name).promise.catch(() => warmed.delete(name)));
 }
@@ -23,7 +22,7 @@ let current = '';
 export const loopShown = () => current;
 // onReady(): the picture is on screen (start the matching ambience in step with it). onFail(): it could not load, the scene is just the textbox.
 export function showLoop(name, onReady, onFail) {
-  if (!img || !name || slow()) return false;
+  if (!img || !name) return false;
   current = name;
   hud.sceneloop.classList.remove('ready');
   img.removeAttribute('src');

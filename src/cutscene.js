@@ -3,11 +3,11 @@
 // dialogue is drawn live over it from the scene's timed lines in story.json, so it can be edited, localised and re-timed without a re-render.
 //   playCutscene(sceneId, scene, onFinish) -> true when the clip started. onFinish(played) then runs exactly once (played=false: the clip
 //   would not load or play, so the caller falls back to a plain textbox). Returns false, without calling onFinish, when it won't start
-//   (cutscenes off, unattended run, data-saver, or a scene is already showing).
+//   (cutscenes off, unattended run, or a scene is already showing).
 // Any key, click or tap skips (after a short grace so the key that started the run cannot skip it).
 //
 // Weight: clips are never bundled or preloaded with the page. Each is fetched on demand, and prefetchCutscene() warms the cache for the
-// next one while the player is busy; data-saver / 2G-3G connections skip clips entirely and get the textbox.
+// next one while the player is busy.
 import { S } from './state.js';
 import { hud } from './hud.js';
 import { Sfx } from './sfx.js';
@@ -22,12 +22,11 @@ let off = false;
 try { off = localStorage.getItem(KEY) === '0'; } catch { /* storage blocked: cutscenes stay on */ }
 export const setCutscenesOn = on => { off = !on; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* ignore */ } };
 
-const slow = () => { const c = navigator.connection; return !!c && (c.saveData || /(^|-)[23]g$/.test(c.effectiveType || '')); };
 const urlOf = clip => DIR + clip + EXT;
 
 const warmed = new Set();
 export function prefetchCutscene(clip) {
-  if (!clip || off || warmed.has(clip) || slow() || typeof fetch !== 'function') return;
+  if (!clip || off || warmed.has(clip) || typeof fetch !== 'function') return;
   warmed.add(clip);
   const go = () => loadClip(clip).promise.catch(() => warmed.delete(clip));
   (window.requestIdleCallback || (f => setTimeout(f, 800)))(go);
@@ -116,7 +115,7 @@ function frame() {
 }
 
 export function playCutscene(sceneId, def, onFinish) {
-  if (!video || !def?.clip || off || slow() || S.botInput || S.botAim || id) return false;
+  if (!video || !def?.clip || off || S.botInput || S.botAim || id) return false;
   id = sceneId; scene = def; done = onFinish ?? null; shownAt = performance.now(); playing = false; curLine = null; shownCh = 0;
   clip = null; t = 0; painted = -1; last = performance.now(); video.style.opacity = '0';
   S.state = 'cutscene';
