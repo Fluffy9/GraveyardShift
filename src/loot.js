@@ -248,7 +248,7 @@ function pulseAt(t, radius, push, stun) {
     const dx = e.pos.x - t.pos.x, dz = e.pos.y - t.pos.y, d = Math.hypot(dx, dz);
     if (d > radius) continue;
     const k = push * (0.45 + 0.55 * (1 - d / radius)), nx = d > 0.01 ? dx / d : 1, nz = d > 0.01 ? dz / d : 0;
-    e.pos.copy(hooks.walk(e.pos.clone(), new THREE.Vector2(e.pos.x + nx * k, e.pos.y + nz * k), e.realm));
+    e.kb = (e.kb || new THREE.Vector2()).add(new THREE.Vector2(nx * k, nz * k));     // glided over a few frames by tickKnock, never teleported
     e.stun = Math.max(e.stun || 0, stun); if (e.pulse) e.pulse = null;
   }
   for (const b of world.projectiles) if (b.pos.distanceTo(t.pos) < radius) b.life = 0;
@@ -256,10 +256,30 @@ function pulseAt(t, radius, push, stun) {
   t.rig.fire(); t.wave = 0;            // the range ring sends a wave out to its edge
 }
 
+
+// Knockback is spread over ~0.25 s: each tick the ghost covers a share of what is left of its shove (an exponential ease-out).
+const KNOCK_RATE = 12, _kv = new THREE.Vector2();
+function tickKnock(dt) {
+  const f = 1 - Math.exp(-KNOCK_RATE * dt);
+  for (const e of world.enemies) {
+    if (!e.kb) continue;
+    const rest = e.kb.lengthSq() < 4e-4;
+    _kv.copy(e.kb).multiplyScalar(rest ? 1 : f);
+    e.pos.copy(hooks.walk(e.pos.clone(), _kv.add(e.pos), e.realm));
+    if (rest) e.kb = null; else e.kb.multiplyScalar(1 - f);
+  }
+}
+// Is this spot inside a live turret's reach (Spellbook, Bellstone)? Ghosts that respect the barrier cannot hurt anyone standing in it.
+export function inBarrier(pos) {
+  for (const t of loot.turrets) if (t.life > 0 && t.pos.distanceTo(pos) < T.items[t.model].radius) return true;
+  return false;
+}
+
 // ---------- per-tick ----------
 const _v = new THREE.Vector2();
 export function tickLoot(dt) {
   const I = T.items;
+  tickKnock(dt);
   loot.freeze = Math.max(0, loot.freeze - dt); loot.magnet = Math.max(0, loot.magnet - dt); loot.swift = Math.max(0, loot.swift - dt);
   for (const p of [...loot.pickups]) {
     p.life -= dt;

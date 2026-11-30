@@ -23,7 +23,7 @@ import { setOverlay, stats, clockText, popup, toast, hideNote, updateHud } from 
 import { Sfx } from './sfx.js';
 import { copy, fmt, kbTc } from './copy.js';
 import { openPauseMenu, closePauseMenu } from './menu.js';
-import { loot, hooks as lootHooks, resetLoot, dropFrom, soakHit, lureFor, hurtLure, tickLoot } from './loot.js';
+import { loot, hooks as lootHooks, resetLoot, dropFrom, soakHit, lureFor, hurtLure, tickLoot, inBarrier } from './loot.js';
 
 const _tmpA = new THREE.Vector2();
 const _tmpB = new THREE.Vector2();
@@ -184,6 +184,7 @@ function banish(e) {
 }
 gearHooks.kill = e => { e.shield = 0; banish(e); };          // a falling gear crushes through a choir shield too
 function takeHit(source) {
+  if (source.kind !== 'boss' && inBarrier(S.pos)) return;     // a Spellbook / Bellstone barrier stops every ghost, but not the Warden
   if (soakHit()) return;
   S.hp -= 1; S.combo = 0; S.invuln = T.player.hitInvuln; S.hurt = 1; S.shake = 0.45;
   emit(S.pos.x, 0.8, S.pos.y, { n: 18, color: COL.pink, speed: 3.5, up: 2.5, life: 0.6 });
@@ -302,7 +303,13 @@ export function update(dt) {
       if (P.r >= K.waveMax) e.pulse = null;
     }
     if (e.ward) {
-      driveWard(e, dt);
+      const decoy = lureFor(e);                          // a lantern draws a raider off its pillar, and it gnaws the lantern instead
+      if (decoy) {
+        _tmpA.copy(decoy.pos).sub(e.pos); const dl = _tmpA.length();
+        if (dl > T.items.lure.contact) e.pos.addScaledVector(_tmpA.multiplyScalar(1 / (dl || 1)), e.wardSpeed * dt);
+        else hurtLure(decoy, T.items.lure.dps * dt);
+        e.atk = T.campaign.wardWindup;
+      } else driveWard(e, dt);
       if (e.realm === S.realm && e.pos.distanceTo(S.pos) < T.enemy.contactRadius && S.invuln <= 0 && S.dashRemaining <= 0) {
         takeHit({ kind: 'contact', id: e.id }); if (S.state !== 'playing') return;
       }

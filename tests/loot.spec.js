@@ -276,7 +276,7 @@ test('ITEM-RANGE placed items show their reach on the floor, and the Spellbook c
     const G = window.__GS, T = G.TUNING.items; G.startGame({ mode: 'night' }); G.skipTips('all'); G.clearEnemies(); G.S.spawnClock = 1e9; G.S.hp = 99; G.S.invuln = 1e9;
     G.S.pos.set(0, 0); G.grant('spellbook'); G.grant('lure_brass');
     const near = G.addEnemy(1.5, 0, G.S.realm), edge = G.addEnemy(-(T.spellbook.radius - 0.4), 0, G.S.realm);
-    G.useItem('spellbook'); G.stepSim(1 / 60, 36);
+    G.useItem('spellbook'); G.stepSim(1 / 60, 60);   // the pulse lands at 0.5 s, then the shove glides out over a few frames
     const pushed = { near: near.pos.x, edge: edge.pos.x, stun: near.stun > 0 && edge.stun > 0 };
     G.stepManual(1 / 60, 2);
     const t = G.loot.turrets[0];
@@ -295,7 +295,7 @@ test('ITEM-BOTH turrets push and stun ghosts in both worlds', async ({ page }) =
     const G = window.__GS; G.startGame({ mode: 'night' }); G.skipTips('all'); G.clearEnemies(); G.S.spawnClock = 1e9; G.S.hp = 99; G.S.invuln = 1e9;
     G.S.pos.set(0, 0); G.S.realm = 0; G.grant('spellbook');
     const same = G.addEnemy(2, 0, 0), other = G.addEnemy(-2, 0, 1);
-    G.useItem('spellbook'); G.stepSim(1 / 60, 36);
+    G.useItem('spellbook'); G.stepSim(1 / 60, 60);   // the pulse lands at 0.5 s, then the shove glides out over a few frames
     return { same: same.pos.x, other: other.pos.x, stun: same.stun > 0 && other.stun > 0 };
   });
   expect(r.same).toBeGreaterThan(3); expect(r.other).toBeLessThan(-3); expect(r.stun).toBe(true);
@@ -326,4 +326,51 @@ test('LOOT-LABEL a ground pickup shows its name when you stand close, and a Parc
   await page.evaluate(() => { window.__GS.S.realm = 1; });
   await step(page, 0.05);
   await expect(tag).not.toHaveClass(/on/);
+});
+
+test('ITEM-SMOOTH a turret shove glides the ghost away over a few frames instead of teleporting it', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const G = window.__GS; G.startGame({ mode: 'night' }); G.skipTips('all'); G.clearEnemies(); G.S.spawnClock = 1e9; G.S.hp = 99; G.S.invuln = 1e9;
+    G.S.pos.set(0, 6); G.S.realm = 0; G.grant('spellbook');
+    const e = G.addEnemy(2, 0, 0), start = e.pos.x, xs = [];
+    G.S.pos.set(0, 0); G.useItem('spellbook');
+    for (let i = 0; i < 90; i++) { G.stepSim(1 / 60, 1); xs.push(e.pos.x); }
+    let jump = 0; for (let i = 1; i < xs.length; i++) jump = Math.max(jump, Math.abs(xs[i] - xs[i - 1]));
+    return { moved: xs[xs.length - 1] - start, jump, frames: xs.filter((x, i) => i && Math.abs(x - xs[i - 1]) > 0.02).length };
+  });
+  expect(r.moved).toBeGreaterThan(1.5);                    // it really was shoved
+  expect(r.jump).toBeLessThan(r.moved * 0.4);               // no single frame covers most of it
+  expect(r.frames).toBeGreaterThan(5);                      // spread over several frames
+});
+
+test('ITEM-BARRIER nobody who respects the barrier can hurt you inside a turret\'s reach; outside it they can', async ({ page }) => {
+  await boot(page);
+  const run = (item, offset) => page.evaluate(([item, offset]) => {
+    const G = window.__GS; G.startGame({ mode: 'night' }); G.skipTips('all'); G.clearEnemies(); G.S.spawnClock = 1e9; G.S.hp = 2; G.S.invuln = 0; G.S.realm = 0;
+    G.S.pos.set(0, 0); G.grant(item); G.useItem(item);
+    G.S.pos.set(offset, 0);                                     // stand at the turret, or well outside its radius
+    G.addEnemy(offset + 0.3, 0, 0); G.addEnemy(offset - 0.3, 0.4, 0);
+    G.stepSim(1 / 60, 150);
+    return G.S.hp;
+  }, [item, offset]);
+  for (const item of ['spellbook', 'bellstone']) {
+    expect(await run(item, 0), `${item}: inside`).toBe(2);
+    const r = await page.evaluate(i => window.__GS.TUNING.items[i].radius, item);
+    expect(await run(item, r + 3), `${item}: outside`).toBeLessThan(2);
+  }
+});
+
+test('LOOT-WARD lanterns draw the raiders on the Last Ward off their pillars', async ({ page }) => {
+  await arena(page, 'last_ward');
+  const r = await page.evaluate(() => {
+    const G = window.__GS; G.S.hp = 99; G.S.pos.set(0, 4); G.S.facing.set(0, -1); G.grant('lure_brass'); G.useItem('lure_brass');
+    const lure = G.loot.lures[0], hp0 = lure.hp;
+    const e = G.addEnemy(lure.pos.x + 2, lure.pos.y, 0); e.ward = true; e.wardSpeed = 1.2; e.dps = 1; e.atk = 1;
+    const d0 = e.pos.distanceTo(lure.pos);
+    G.stepSim(1 / 60, 90);
+    return { d0, d1: e.pos.distanceTo(lure.pos), hp0, hp1: lure.hp };
+  });
+  expect(r.d1).toBeLessThan(r.d0);          // it walked to the lantern, not to a pillar
+  expect(r.hp1).toBeLessThan(r.hp0);        // and gnaws it
 });
