@@ -8,7 +8,7 @@ import { director, roundsTotal } from './director.js';
 import { overtime } from './overtime.js';
 import { TUNING } from './tuning.js';
 import { avatarPos } from './avatars.js';
-import { loot, bagCount, ITEM_ORDER, useItem } from './loot.js';
+import { loot, bagCount, ITEM_ORDER, useItem, nearestPickup, pickupName } from './loot.js';
 
 // The line under the clock in Night Shift comes from the campaign, which registers it here (the campaign already
 // imports this file, so importing it back would make a cycle).
@@ -18,7 +18,7 @@ export const setHudLine = fn => { hudLine = fn; };
 const $ = id => document.getElementById(id);
 export const hud = { hearts: $('hearts'), clock: $('clock'), phase: $('phase'), bar: $('barfill'), lantern: $('lanternbox'),
   realm: $('realm'), score: $('score'), combo: $('combo'), overlay: $('overlay'), note: $('note'), story: $('story'), cutscene: $('cutscene'), sceneloop: $('sceneloop'), sceneload: $('sceneload'), pops: $('pops'),
-  pause: $('pausebtn'), cross: $('crossbtn'), bag: $('bagbtn'), items: $('itembar') };
+  ground: $('groundtag'), pause: $('pausebtn'), cross: $('crossbtn'), bag: $('bagbtn'), items: $('itembar') };
 
 // ---------- overlays ----------
 let overlayAt = 0, overlayCls = '';
@@ -101,10 +101,29 @@ export function popup(pos, html, big) {
   hud.pops.appendChild(el); setTimeout(() => el.remove(), 900);
 }
 
+// Floating name above the nearest ground pickup while you stand close to it.
+let lastGround = '';
+export function updateGroundTag() {
+  const el = hud.ground;
+  if (!el) return;
+  const show = S.state === 'playing' || S.state === 'tutorial';
+  const p = show ? nearestPickup() : null;
+  if (!p) {
+    if (lastGround) { el.classList.remove('on'); el.textContent = ''; lastGround = ''; }
+    return;
+  }
+  const name = pickupName(p);
+  if (name !== lastGround) { el.textContent = name; lastGround = name; }
+  const [x, y] = worldToScreen(p.pos.x, 1.35, p.pos.y);
+  el.style.left = `${x}px`; el.style.top = `${y}px`;
+  el.classList.add('on');
+}
+
 // ---------- per-frame HUD refresh (DOM is only touched when a value changes) ----------
 let lastItems = '', lastHp = -1, lastSegs = -1, lastRealm = -1, lastBub = -1, lastBag = '';
 const spr = name => `<span class="spr-${name}"></span>`;
 export function updateHud() {
+  updateGroundTag();
   if (lastHp !== S.hp || lastBub !== loot.bubble) {
     hud.hearts.innerHTML = Array.from({ length: TUNING.player.maxHp }, (_, i) => spr(i < S.hp ? 'heart' : 'heart_empty')).join('') + (loot.bubble ? '<span class="bubpip"></span>' : '');
     lastBub = loot.bubble;

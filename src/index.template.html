@@ -139,6 +139,12 @@
   .pop { position: absolute; transform: translate(-50%, -50%); font-size: var(--f); color: var(--ink); text-shadow: var(--hs) var(--hs) 0 #120e1a; animation: rise .9s steps(9) forwards; white-space: nowrap; }
   .pop.big { color: var(--amber); font-size: calc(var(--f) * 2); }
   .pop i { font-style: normal; color: var(--pink); }
+  /* Name of the nearest ground pickup while you stand close to it (src/hud.js updateGroundTag). */
+  #groundtag { position: fixed; left: 0; top: 0; transform: translate(-50%, -140%); display: none; pointer-events: none;
+    padding: 0 calc(var(--hs)*3px); font-size: var(--f); line-height: calc(var(--hs)*10px); color: var(--amber);
+    text-shadow: var(--hs) var(--hs) 0 #120e1a; white-space: nowrap; background: rgba(18,14,26,.72); border: calc(var(--hs)*1px) solid #5a3f6e; }
+  #groundtag.on { display: block; }
+  body.menu #groundtag { display: none; }
   #loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--lav); font-size: var(--f); }
   body.ready #loading { display: none; }
   #stick { position: fixed; width: calc(var(--f) * 12); height: calc(var(--f) * 12); margin: calc(var(--f) * -6) 0 0 calc(var(--f) * -6); border-radius: 50%; border: var(--hs) solid rgba(247,219,176,.55); background: rgba(18,14,26,.25); display: none; pointer-events: none; }
@@ -495,6 +501,7 @@
   </div>
 </div>
 <div id="pops"></div>
+<div id="groundtag" aria-live="polite"></div>
 <div id="stick"></div>
 <div id="tapfx"></div>
 <script>/*__BUNDLE__*/</script>

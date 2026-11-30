@@ -1,6 +1,7 @@
 // LOOT-01..: found items and world pickups (src/loot.js): the Ward Bubble, pickups, decoy lanterns, the Spellbook turret,
 // the Bellstone, Stillwater, drops and the bag. Level setup mirrors spirits.spec.js; stepping is sim-only and deterministic.
 const { test, expect, boot, step } = require('./boot');
+const { copy } = require('./copy');
 
 test.beforeEach(async ({ page }) => { await boot(page); });
 
@@ -296,4 +297,31 @@ test('ITEM-BOTH turrets push and stun ghosts in both worlds', async ({ page }) =
     return { same: same.pos.x, other: other.pos.x, stun: same.stun > 0 && other.stun > 0 };
   });
   expect(r.same).toBeGreaterThan(3); expect(r.other).toBeLessThan(-3); expect(r.stun).toBe(true);
+});
+
+test('LOOT-LABEL a ground pickup shows its name when you stand close, and a Parcel names the item inside', async ({ page }) => {
+  await arena(page);
+  const tag = page.locator('#groundtag');
+  // out of label range: no name
+  await page.evaluate(() => { const G = window.__GS; G.addPickup('shield', 0, 0, 0); G.S.pos.set(0, 6); });
+  await step(page, 0.05);
+  await expect(tag).not.toHaveClass(/on/);
+  // walk into label range (still outside auto-pickup): Ward Bubble name
+  await page.evaluate(r => { window.__GS.S.pos.set(0, r * 0.6); }, await page.evaluate(() => window.__GS.TUNING.items.pickupLabel));
+  await step(page, 0.05);
+  await expect(tag).toHaveClass(/on/);
+  await expect(tag).toHaveText(copy.items.shield.name);
+  // Parcel shows the bag item it holds, not the word Parcel
+  await page.evaluate(() => {
+    const G = window.__GS;
+    G.loot.pickups.length = 0;
+    G.addPickup('parcel', 0, 4, 0, 'bellstone');
+    G.S.pos.set(0, 4 + G.TUNING.items.pickupLabel * 0.5);
+  });
+  await step(page, 0.05);
+  await expect(tag).toHaveText(copy.items.bellstone.name);
+  // other realm: no label until you cross
+  await page.evaluate(() => { window.__GS.S.realm = 1; });
+  await step(page, 0.05);
+  await expect(tag).not.toHaveClass(/on/);
 });

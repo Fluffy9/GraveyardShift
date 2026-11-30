@@ -13,7 +13,7 @@ import { director } from './director.js';
 import { overtime } from './overtime.js';
 import { setTier, currentTier, TIERS } from './difficulty.js';
 import { loadBest, saveBest } from './progress.js';
-import { loot, ITEM_ORDER, useItem, grant, addPickup, dropFrom } from './loot.js';
+import { loot, ITEM_ORDER, useItem, grant, addPickup, dropFrom, nearestPickup, pickupName } from './loot.js';
 import { openBag, closeBag } from './inventory.js';
 import { showSet, setWardState, bellTowerWarden, previewSpirit } from './sets.js';
 import { vfxStats } from './vfx.js';
@@ -47,7 +47,7 @@ export function installTestHooks({ stepManual, stepSim, frameStats }) {
     chooseRelic, loadLevel, retryLevel,
     progress: { loadBest, saveBest },
     // items
-    ITEM_ORDER, useItem, grant, addPickup, dropFrom, openBag, closeBag,
+    ITEM_ORDER, useItem, grant, addPickup, dropFrom, nearestPickup, pickupName, openBag, closeBag,
     // levels and sets
     LEVELS, LEVEL1, setStage, blocked, showSet, setWardState, bellTowerWarden, previewSpirit,
     DASH_DISTANCE, ARENA_X, ARENA_Z,

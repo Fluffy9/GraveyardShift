@@ -144,6 +144,22 @@ export function addPickup(kind, x, z, realm = S.realm, item = null) {
   loot.pickups.push(p); emitEvent('pickup_spawned', { id: p.id, kind, item, realm });
   return p;
 }
+// Display name for a ground pickup (Parcels show the bag item inside).
+export function pickupName(p) {
+  if (!p) return '';
+  if (p.kind === 'parcel' && p.item && copy.items[p.item]) return copy.items[p.item].name;
+  return copy.items[p.kind]?.name || PICKUPS[p.kind]?.name || p.kind;
+}
+// Nearest untaken same-realm pickup within `radius` metres, or null.
+export function nearestPickup(radius = T.items.pickupLabel) {
+  let best = null, bd = radius;
+  for (const p of loot.pickups) {
+    if (p.taken || p.realm !== S.realm) continue;
+    const d = p.pos.distanceTo(S.pos);
+    if (d < bd) { bd = d; best = p; }
+  }
+  return best;
+}
 function pickWeighted(table) {
   const keys = Object.keys(table); let total = 0; for (const k of keys) total += table[k];
   let r = lootRng() * total; for (const k of keys) { r -= table[k]; if (r <= 0) return k; }

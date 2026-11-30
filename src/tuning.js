@@ -98,6 +98,7 @@ const BASE_DEF = Object.freeze({
   items: Object.freeze({
     cap: 3,                                                  // items in the bag, all kinds together
     pickupLife: 14, pickupFade: 3, pickupRadius: 0.85,
+    pickupLabel: 2.6,                                         // metres: show the ground item's name when this close
     drop: Object.freeze({ base: 0.03, pity: 0.006,           // chance per banish = (base + pity) x tier loot; pity grows on every miss
       weights: Object.freeze({ heart: 3, shield: 2, hourglass: 2, magnet: 2, parcel: 6, swift: 0 }),
       parcel: Object.freeze({ lure_paper: 5, lure_brass: 3, lure_spirit: 1, spellbook: 2, bellstone: 1.5 }) }),
