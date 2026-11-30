@@ -412,7 +412,7 @@
   .st-skip { position: absolute; top: calc(var(--hs)*-9px); right: calc(var(--hs)*2px); font-size: var(--f); color: #b49ab6; }
   #cutscene { display: none; position: absolute; inset: 0; z-index: 6; background: #07050c; pointer-events: none; }
   #cutscene.show { display: block; pointer-events: auto; cursor: pointer; }
-  #cutscene video { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; background: #07050c; }
+  #cutscene canvas { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; background: #07050c; }
   body.cutscening .ingame { visibility: hidden; }
   /* dialogue over a clip: above the video, compact, and click-through so any tap still skips the clip */
   body.cutscening #story { z-index: 7; pointer-events: none; cursor: default; bottom: calc(var(--hs)*6px); }
@@ -444,8 +444,8 @@
   @keyframes fx-pop { 0% { transform: scale(.9); } 60% { transform: scale(1.04); } 100% { transform: none; } }
   @keyframes fx-jolt { 0% { transform: translate(calc(var(--hs)*-3px), 0); } 12% { transform: translate(calc(var(--hs)*3px), calc(var(--hs)*-2px)); } 24% { transform: translate(calc(var(--hs)*-2px), calc(var(--hs)*2px)); } 36% { transform: translate(calc(var(--hs)*2px), 0); } 48% { transform: translate(calc(var(--hs)*-1px), calc(var(--hs)*1px)); } 60%, 100% { transform: none; } }
   @keyframes fx-flash { 0%, 40% { filter: brightness(1.9); } 20% { filter: brightness(1); } 100% { filter: none; } }
-  #cutscene video.rumble { animation: fx-jolt .7s steps(1); }
-  @media (prefers-reduced-motion: reduce) { .st-vis .fxw i, .story-box, #cutscene video.rumble { animation: none !important; } }
+  #cutscene canvas.rumble { animation: fx-jolt .7s steps(1); }
+  @media (prefers-reduced-motion: reduce) { .st-vis .fxw i, .story-box, #cutscene canvas.rumble { animation: none !important; } }
   body.vert .st-face { width: calc(var(--hs)*32px); height: calc(var(--hs)*32px); }
   @media (max-height: 360px) { .st-face { width: calc(var(--hs)*30px); height: calc(var(--hs)*30px); } .story-box { min-height: calc(var(--hs)*40px); } .st-text { min-height: calc(var(--hs)*20px); } }
   /*__HUDCSS__*/
@@ -474,7 +474,7 @@
     <div id="realm" class="px-panel ingame"><span class="spr-tag_living"></span></div>
     <div id="note"></div>
     <div id="story"></div>
-    <div id="cutscene"><video muted playsinline preload="none"></video></div>
+    <div id="cutscene"><canvas width="320" height="180"></canvas></div>
     <div id="crossbtn" class="ingame"><div class="ring px-panel"><span class="spr-icon_lantern"></span></div>TAP x2</div>
     <div id="overlay"></div>
     <div id="loading">LOADING</div>

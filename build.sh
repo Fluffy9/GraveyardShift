@@ -29,7 +29,7 @@ const t=fs.readFileSync("src/index.template.html","utf8"), b=fs.readFileSync("di
 fs.writeFileSync("dist/index.html", t.replace("/*__HUDCSS__*/", () => fs.readFileSync("src/hud.gen.css","utf8") + fs.readFileSync("src/avatars.gen.css","utf8")).replace("/*__BUNDLE__*/", () => b.replace(/<\/script/gi,"<\\/script")));'
 # Recorded score + world-switch whoosh (boss loops and boss_theme_loop.ogg stay in audio/ until a boss exists).
 mkdir -p dist/cutscenes
-cp -f cutscenes/*.webm dist/cutscenes/ 2>/dev/null || true
+cp -f cutscenes/*.gsv dist/cutscenes/ 2>/dev/null || true
 mkdir -p dist/audio
 cp -f audio/melodic_clean_loop.ogg audio/melodic_spirit_reverb_loop.ogg audio/sfx_world_switch.ogg audio/title_minimal_melody_loop.ogg dist/audio/
 # How-to menu GIFs (Playwright + ffmpeg). Skip with SKIP_CLIPS=1 for fast test rebuilds.

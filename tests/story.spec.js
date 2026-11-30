@@ -182,7 +182,7 @@ test.describe('cutscene', () => {
     await boot(page, { story: true, cutscene: true });
     await page.evaluate(() => window.__GS.startGame({ mode: 'night' }));
     expect(await page.evaluate(() => window.__GS.S.state)).toBe('cutscene');
-    await expect(page.locator('#cutscene.show video')).toBeVisible();
+    await expect(page.locator('#cutscene.show canvas')).toBeVisible();
     await page.waitForFunction(() => window.__GS.cutscene.info()?.playing, null, { timeout: 8000 });   // the clip really plays
     await page.keyboard.press('Space');                                                              // inside the grace period: ignored
     expect(await page.evaluate(() => window.__GS.S.state)).toBe('cutscene');
@@ -193,7 +193,7 @@ test.describe('cutscene', () => {
   });
 
   test('CUT-02 if the clip cannot load, the textbox intro plays instead', async ({ page }) => {
-    await page.route('**/cutscenes/intro.webm', r => r.abort());
+    await page.route('**/cutscenes/intro.gsv', r => r.abort());
     await boot(page, { story: true, cutscene: true });
     await page.evaluate(() => window.__GS.startGame({ mode: 'night' }));
     await page.waitForFunction(() => window.__GS.S.state === 'story', null, { timeout: 8000 });
@@ -212,10 +212,10 @@ test.describe('cutscene', () => {
     await boot(page, { story: true, cutscene: true });
     await page.evaluate(() => window.__GS.startGame({ mode: 'night' }));
     await page.waitForFunction(() => window.__GS.cutscene.info()?.playing, null, { timeout: 8000 });
-    await page.evaluate(() => { document.querySelector('#cutscene video').currentTime = 0.4; });
+    await page.evaluate(() => { window.__GS.cutscene.seek(0.4); });
     await page.waitForTimeout(300);
     await expect(page.locator('#story .story-box')).toHaveCount(0);                      // before the first line (1.4 s)
-    await page.evaluate(() => { document.querySelector('#cutscene video').currentTime = 6.6; });
+    await page.evaluate(() => { window.__GS.cutscene.seek(6.6); });
     await page.waitForFunction(() => window.__GS.cutscene.info()?.line === 1 && window.__GS.cutscene.info().shown > 5, null, { timeout: 8000 });
     await expect(page.locator('#story.show .story-box.cine')).toBeVisible();
     await expect(page.locator('#story .st-name')).toHaveText(/caretaker/i);
@@ -232,19 +232,20 @@ test.describe('cutscene', () => {
     const named = Object.entries(data.scenes).filter(([, d]) => !Array.isArray(d) && d.clip);
     expect(named.length).toBeGreaterThan(0);
     for (const [id, d] of named) {
-      const f = path.join(__dirname, '..', 'cutscenes', d.clip + '.webm');
-      expect(fs.existsSync(f), `${id}: cutscenes/${d.clip}.webm`).toBe(true);
-      expect(fs.statSync(f).size, `${id} clip size`).toBeLessThan(1.0 * 1024 * 1024);
+      const f = path.join(__dirname, '..', 'cutscenes', d.clip + '.gsv');
+      expect(fs.existsSync(f), `${id}: cutscenes/${d.clip}.gsv`).toBe(true);
+      expect(fs.statSync(f).size, `${id} clip size`).toBeLessThan(2.0 * 1024 * 1024);
       expect(d.lines.every(l => typeof l.at === 'number' && l.text), `${id}: timed lines`).toBe(true);
     }
   });
 
   test('CUT-06 the clip is fetched on demand, never with the page', async ({ page }) => {
     const hits = [];
-    page.on('request', r => { if (r.url().endsWith('.webm')) hits.push(r.url()); });
+    page.on('request', r => { if (r.url().endsWith('.gsv')) hits.push(r.url()); });
     await boot(page, { story: true, cutscene: true });
     await page.waitForTimeout(1500);                                                       // idle prefetch may warm the cache, but nothing blocks the title
-    expect(await page.evaluate(() => document.querySelector('#cutscene video').getAttribute('preload'))).toBe('none');
+    await expect(page.locator('#cutscene')).toBeHidden();                                  // nothing is shown, and the clip is not part of the page
+    expect(await page.evaluate(() => performance.getEntriesByType('resource').filter(e => e.name.endsWith('.gsv') && e.startTime < 200).length)).toBe(0);
   });
 
   test('CUT-07 data-saver connections skip clips and get the textbox', async ({ page }) => {

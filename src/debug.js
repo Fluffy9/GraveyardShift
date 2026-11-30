@@ -20,7 +20,7 @@ import { vfxStats } from './vfx.js';
 import { setStage, blocked, planDash } from './stage.js';
 import { LEVELS, CATACOMB_WALLS, WARD_SPOTS } from './levels/registry.js';
 import { LEVEL1 } from './levels/level1.js';
-import { cutsceneInfo, forceEndCutscene, setCutscenesOn } from './cutscene.js';
+import { cutsceneInfo, forceEndCutscene, seekCutscene, setCutscenesOn } from './cutscene.js';
 import { storyInfo, playScene, advanceStory, skipScene, setStoryOn } from './story.js';
 import { showTitle, openModeSelect, move as msMove, confirm as msConfirm, selectedMode, MODES } from './modeselect.js';
 import { setOverlay, worldToScreen } from './hud.js';
@@ -53,7 +53,7 @@ export function installTestHooks({ stepManual, stepSim, frameStats }) {
     DASH_DISTANCE, ARENA_X, ARENA_Z,
     toScreen: (x, z) => worldToScreen(x, 0.9, z),
     // narrative
-    cutscene: { info: cutsceneInfo, end: forceEndCutscene, setOn: setCutscenesOn },
+    cutscene: { info: cutsceneInfo, end: forceEndCutscene, seek: seekCutscene, setOn: setCutscenesOn },
     story: { play: playScene, advance: advanceStory, skip: skipScene, info: storyInfo, setOn: setStoryOn },
     // menus
     modeSelect: { open: openModeSelect, move: msMove, confirm: msConfirm, selected: () => selectedMode().id, MODES, showTitle },
