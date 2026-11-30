@@ -217,3 +217,40 @@ test('HUD shows the round (not the Overtime phase) while the intro tip freezes t
   expect(await page.evaluate(() => window.__GS.S.state)).toBe('tutorial');
   await expect(page.locator('#phase')).toHaveText('ROUND 1/5');
 });
+
+test('DASH-SOLID a dash never goes nowhere: aimed into the fountain or a wall it still lands beside it, at full length when it can', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const G = window.__GS, V = G.S.pos.constructor, D = G.DASH_DISTANCE, bad = [];
+    for (const lv of G.LEVELS.filter(l => l.walls || l.solids)) {
+      G.setStage(lv);
+      for (let x = -G.ARENA_X + 1; x <= G.ARENA_X - 1; x += 0.7) for (let z = -G.ARENA_Z + 1; z <= G.ARENA_Z - 1; z += 0.7) for (const realm of [0, 1]) {
+        const from = new V(x, z); if (G.blocked(from, realm)) continue;
+        for (let i = 0; i < 12; i++) {
+          const a = i / 12 * Math.PI * 2, f = new V(Math.cos(a), Math.sin(a)), to = from.clone().addScaledVector(f, D);
+          if (Math.abs(to.x) > G.ARENA_X - 0.8 || Math.abs(to.y) > G.ARENA_Z - 0.8) continue;       // the arena edge shortens it, as it should
+          const p = G.bot.planDash(from, f, D, realm).pos;
+          if (p.distanceTo(from) < D * 0.5 || G.blocked(p, realm)) bad.push([lv.id, +x.toFixed(1), +z.toFixed(1), realm, i]);
+        }
+      }
+    }
+    return bad.slice(0, 5);
+  });
+  expect(r).toEqual([]);
+});
+
+test('DASH-GRACE a dash that lands beside a solid instead of where it was aimed grants extra invulnerability', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const G = window.__GS, T = G.TUNING.dash;
+    G.loadLevel('forgotten_gardens'); G.skipTips('all'); G.clearEnemies(); G.S.spawnClock = 1e9;
+    const out = {};
+    for (const [name, x, z] of [['clear', 6, 5], ['blocked', -6.7, -0.5]]) {
+      G.S.pos.set(x, z); G.S.facing.set(name === 'blocked' ? 1 : 0, name === 'blocked' ? 0 : 1);
+      G.S.dashCd = 0; G.S.dashRemaining = 0; G.S.invuln = 0; G.cross(); out[name] = G.S.invuln;
+    }
+    return { out, base: T.duration + T.invulnPad, grace: T.landGrace };
+  });
+  expect(r.out.clear).toBeCloseTo(r.base, 3);
+  expect(r.out.blocked).toBeCloseTo(r.base + r.grace, 3);
+});

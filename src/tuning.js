@@ -9,6 +9,7 @@ const BASE_DEF = Object.freeze({
     hitRadius: 0.85,          // swept-segment hit radius (also used for the dash-target preview)
     refundPerKill: 0.18, cooldownFloor: 0.12,
     invulnPad: 0.12,          // invulnerability lasts duration + pad
+    landGrace: 0.9,           // extra invulnerability when the dash had to land somewhere other than where it was aimed (beside a solid)
     aimRangePad: 0.6, aimCone: 0.6,   // touch aim assist
   }),
   combo: Object.freeze({ window: 3, baseScore: 100 }),

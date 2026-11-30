@@ -94,8 +94,25 @@ function wrapOnce(from, to) {
   return best;
 }
 
+// Where a dash ends when its far end is inside something solid. A dash is always a dash: it never falls back to where you
+// started. It lands on the nearest free spot beside the obstacle, and only if that is blocked too, the furthest free point
+// back along the line.
+let adjusted = false;                                        // set by dashLanding: the dash could not end where it was aimed
+function dashLanding(from, to, realm) {
+  if (!level?.walls && !level?.solids) return to;
+  if (!blocked(to, realm)) return to;
+  adjusted = true;
+  const out = pushOut(to.clone(), realm);
+  if (!blocked(out, realm)) return out;
+  for (let t = 0.95; t > 0; t -= 0.05) {
+    const q = from.clone().lerp(to, t);
+    if (!blocked(q, realm)) return q;
+  }
+  return from.clone();
+}
+
 // Walk or dash endpoint. `segs` are the pieces a swept hit should test (portal gap excluded).
-export function travel(from, to, realm) {
+export function travel(from, to, realm, dash = false) {
   const segs = [];
   let cursor = from.clone();
   let dest = to.clone();
@@ -106,7 +123,7 @@ export function travel(from, to, realm) {
     cursor = wrap.out.clone();
     dest = wrap.rest.clone();
   }
-  dest = slide(cursor, dest, realm);
+  dest = dash ? dashLanding(cursor, dest, realm) : slide(cursor, dest, realm);
   if (!level?.portals && !level?.portalsNS) clampArena(dest);
   else {
     // a portal axis lets you reach its plane (the wrap happens there); the other axis keeps the usual padding
@@ -121,7 +138,10 @@ export function travel(from, to, realm) {
 
 export function planDash(from, facing, dist, realm) {
   const raw = from.clone().addScaledVector(facing, dist);
-  return travel(from, raw, realm);
+  adjusted = false;
+  const r = travel(from, raw, realm, true);
+  r.adjusted = adjusted;
+  return r;
 }
 
 export function pointAlong(segs, u) {

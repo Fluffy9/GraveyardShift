@@ -135,9 +135,10 @@ export function cross() {
   S.dashCd = T.dash.cooldown * cdMul(); S.dashRemaining = T.dash.duration;
   S.dashStart.copy(S.pos);
   const dist = T.dash.distance * distMul();
+  let grace = 0;                                  // extra invulnerability for a landing the player did not aim for
   if (motion()) {
     const planned = planDash(S.pos, S.facing, dist, S.realm);
-    S.dashEnd.copy(planned.pos); S.dashSegs = planned.segs;
+    S.dashEnd.copy(planned.pos); S.dashSegs = planned.segs; grace = planned.adjusted ? T.dash.landGrace : 0;
   } else {
     S.dashEnd.copy(S.pos).addScaledVector(S.facing, dist);
     S.dashEnd.x = THREE.MathUtils.clamp(S.dashEnd.x, -T.arena.x + T.arena.playerPad, T.arena.x - T.arena.playerPad);
@@ -147,7 +148,7 @@ export function cross() {
   if (campaign.boss) campaign.boss.hitThisDash = false;
   S.dashHit.clear(); S.dashU = 0;
   S.dashId++;
-  S.invuln = Math.max(S.invuln, T.dash.duration + T.dash.invulnPad);
+  S.invuln = Math.max(S.invuln, T.dash.duration + T.dash.invulnPad + grace);
   emitEvent('realm_changed', { from: fromRealm, to: S.realm });
   emitEvent('dash_started', { dashId: S.dashId, from: [S.dashStart.x, S.dashStart.y], to: [S.dashEnd.x, S.dashEnd.y], realm: S.realm });
   S.flash = 0.35; S.ripple = 0;
