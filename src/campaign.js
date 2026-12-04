@@ -25,6 +25,7 @@ import * as rounds from './campaign/rounds.js';
 import * as wards from './campaign/wards.js';
 import * as souls from './campaign/souls.js';
 import * as boss from './campaign/boss.js';
+import { dashCdMul, dashDistMul } from './ot/director.js';
 
 export { campaign };
 export { onBanish, onDamaged, speedBonus } from './campaign/souls.js';
@@ -42,8 +43,8 @@ const RELICS = [
 ];
 
 // Dash multipliers from relics and Fleet Foot.
-export const cdMul = () => (campaign.relics.includes('watch') ? T.campaign.relicWatch : 1) * (loot.swift > 0 ? T.items.swift.cd : 1);
-export const distMul = () => (campaign.relics.includes('key') ? T.campaign.relicKey : 1) * (loot.swift > 0 ? T.items.swift.dist : 1);
+export const cdMul = () => (campaign.relics.includes('watch') ? T.campaign.relicWatch : 1) * (loot.swift > 0 ? T.items.swift.cd : 1) * dashCdMul();
+export const distMul = () => (campaign.relics.includes('key') ? T.campaign.relicKey : 1) * (loot.swift > 0 ? T.items.swift.dist : 1) * dashDistMul();
 
 const inExit = () => {
   const e = level()?.exit; if (!e || campaign.phase !== 'exit') return false;
@@ -93,7 +94,7 @@ export function retryLevel() {
 export function endCampaign() {
   campaign.on = false; campaign.level = null; campaign.phase = 'play'; campaign.pending = null; campaign.relics = [];
   setStage(null); clearWorld();
-  showSet('old_churchyard');                                     // Overtime plays in the churchyard
+  showSet('old_churchyard');
 }
 // ?level= accepts an id or a 1-based number; -1 when it matches nothing.
 export const levelIndex = q => { const n = +q; return Number.isInteger(n) && n >= 1 && n <= LEVELS.length ? n - 1 : LEVELS.findIndex(l => l.id === q); };

@@ -367,6 +367,13 @@
   .res-panel.compact .res-flavor { display: none; }
   .res-panel.compact .res-actions { flex-wrap: nowrap; gap: calc(var(--hs)*3px); }
   .res-panel.compact .kit-btn .kb { display: none; }
+  /* Overtime brief / board / results */
+  .ot-brief .ot-obj, .ot-brief .ot-rule { max-width: calc(var(--hs)*240px); }
+  .ot-note { margin: 0; text-align: center; }
+  .ot-rounds { display: flex; flex-direction: column; align-items: center; gap: calc(var(--hs)*2px); }
+  .ot-rows { display: flex; flex-direction: column; gap: calc(var(--hs)*2px); width: 100%; }
+  .ot-row { display: grid; grid-template-columns: calc(var(--hs)*12px) 1fr auto auto; align-items: center; gap: calc(var(--hs)*4px); height: calc(var(--hs)*16px); }
+  .ot-brief.compact .ot-rule, .ot-results.compact .ot-rounds { display: none; }
   .res-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--hs)*6px); margin-top: calc(var(--hs)*2px); }
   body.vert .res-stats { grid-template-columns: 1fr; }
   body.vert .kit-head .kit-divider { display: none; }

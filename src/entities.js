@@ -85,14 +85,14 @@ function removeEnemy(e) {
 // Projectiles are spawned constantly, so their geometry and per-colour materials are shared and never need freeing.
 const SHOT_CORE = new THREE.IcosahedronGeometry(0.2, 0), SHOT_INNER = new THREE.IcosahedronGeometry(0.11, 0), SHOT_MATS = new Map();
 const shotMat = c => { if (!SHOT_MATS.has(c)) SHOT_MATS.set(c, new THREE.MeshBasicMaterial({ color: c })); return SHOT_MATS.get(c); };
-function spawnProjectile(pos, dir, realm, color = COL.violet) {
+function spawnProjectile(pos, dir, realm, color = COL.violet, opts = {}) {
   const g = new THREE.Group();
   const core = new THREE.Mesh(SHOT_CORE, shotMat(color));
   const inner = new THREE.Mesh(SHOT_INNER, shotMat(0xf3e6ff));
   core.position.y = inner.position.y = 0.7; g.add(core, inner);
   const sh = blob(0.5); g.add(sh);
   scene.add(g);
-  world.projectiles.push({ node: g, pos: pos.clone(), dir: dir.clone(), realm, life: TUNING.projectile.life });
+  world.projectiles.push({ node: g, pos: pos.clone(), dir: dir.clone(), realm, life: opts.life ?? TUNING.projectile.life, speed: opts.speed, ot: !!opts.ot });
   Sfx.zap();
 }
 

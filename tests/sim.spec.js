@@ -27,7 +27,7 @@ test('SIM-02 the same seed replays an identical run (positions, score, events)',
   const run = seed => page.evaluate(seed => {
     const G = window.__GS;
     G.setNextSeed(seed);
-    G.startGame();
+    G.startGame({ challenge: 'chain_reaction' });
     G.skipTips();   // no tutorial freezes
     for (let i = 0; i < 60 * 25; i++) {
       if (i === 90 || i === 400 || i === 900) { G.S.facing.set(i === 400 ? 1 : -1, -1); G.cross(); }
@@ -47,10 +47,10 @@ test('SIM-02 the same seed replays an identical run (positions, score, events)',
   expect(JSON.parse(a).enemies.length).toBeGreaterThan(0);     // the run actually spawned things
 });
 
-test('SIM-03 a new run without an explicit seed picks a fresh one and records it', async ({ page }) => {
+test('SIM-03 a new Night Shift run without an explicit seed picks a fresh one and records it (Overtime always plays the daily seed)', async ({ page }) => {
   const seeds = await page.evaluate(() => {
     const G = window.__GS, out = [];
-    for (let i = 0; i < 3; i++) { G.startGame(); out.push(G.S.seed); }
+    for (let i = 0; i < 3; i++) { G.startGame({ mode: 'night' }); out.push(G.S.seed); }
     return out;
   });
   expect(new Set(seeds).size).toBe(3);

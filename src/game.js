@@ -7,7 +7,7 @@ import { emitEvent, clearHistory } from './sim/events.js';
 import { clock } from './sim/clock.js';
 import { director, resetDirector, updateDirector, inIntermission } from './director.js';
 import { bossIntangible, gearHooks, popDecoy, beginCampaign, endCampaign, onRoundsCleared, tick as tickCampaign, onBanish, onDamaged, bossHit, driveWard, motion, hasObstacles, retryLevel, campaign, cdMul, distMul, speedBonus } from './campaign.js';
-import { planDash, travel, unstick, shotBlocked, pointAlong } from './stage.js';
+import { planDash, travel, unstick, shotBlocked, segBlocked, pointAlong } from './stage.js';
 import { loadBest, saveBest } from './progress.js';
 import { showResults } from './results.js';
 import { openModeSelect } from './modeselect.js';
@@ -15,8 +15,10 @@ import { scene } from './render.js';
 import { emit } from './particles.js';
 import { S, world, keys, touch } from './state.js';
 import { spawnEnemy, spawnGroup, removeEnemy, spawnProjectile, resetIds } from './entities.js';
-import { resetOvertime, beginOvertime, tickOvertime } from './overtime.js';
+import { ot, hooks as otHooks, beginOvertime, leaveOvertime, end as otEnd, pre as otPre, post as otPost, dashAllowed, dashAccepted, recordMove, recordItem, onBanish as otOnBanish, onDamaged as otOnDamaged, itemsAllowed, roundOv, today as otToday } from './ot/director.js';
+import { driveHunter } from './ot/hunter.js';
 import { playScene } from './story.js';
+import { buildDefinition } from './ot/config.js';
 import { checkTips, resetTips } from './tips.js';
 export { dismissTip } from './tips.js';
 import { setOverlay, stats, clockText, popup, toast, hideNote, updateHud } from './hud.js';
@@ -35,7 +37,8 @@ lootHooks.walk = (from, to, realm) => {
   to.y = THREE.MathUtils.clamp(to.y, -T.arena.z + T.arena.enemyPad, T.arena.z - T.arena.enemyPad);
   return to;
 };
-lootHooks.popup = popup; lootHooks.toast = toast;
+lootHooks.popup = popup; lootHooks.toast = toast; lootHooks.canUse = () => S.mode !== 'overtime' || itemsAllowed(); lootHooks.used = id => { if (S.mode === 'overtime') recordItem(id); };
+otHooks.finish = (won, reason) => finish(won, reason);
 function sweep(a, b) {
   for (const e of [...world.enemies])
     if (e.realm === S.realm && !S.dashHit.has(e) && distToSeg(e.pos, a, b) < T.dash.hitRadius) { S.dashHit.add(e); if (e.shield > 0) breakShield(e); else banish(e); }
@@ -62,28 +65,38 @@ function sweepPath(segs, u0, u1) {
 let nextSeed = null;
 export const setNextSeed = n => { nextSeed = n; };
 
-// opts.mode: 'night' | 'endless'. Without it a restart keeps the current mode. (opts may be a DOM event: ignored.)
+// The definition an Overtime run plays: an explicit one, a challenge id (QA / practice: seed from setNextSeed or the day's), the one being
+// retried, or today's daily.
+function resolveDef(opts) {
+  if (opts?.def) return opts.def;
+  if (opts?.challenge) return buildDefinition(opts.challenge, { seed: nextSeed ?? undefined, practice: !!opts.practice });
+  return ot.def || otToday();
+}
+// opts.mode: 'night' | 'overtime'. Without it a restart keeps the current mode. (opts may be a DOM event: ignored.)
 export function startGame(opts) {
-  if (opts?.mode === 'night' || opts?.mode === 'endless') S.mode = opts.mode;
+  if (opts?.mode === 'night' || opts?.mode === 'overtime') S.mode = opts.mode;
+  const def = S.mode === 'overtime' ? resolveDef(opts) : null;
+  if (S.mode === 'night') leaveOvertime();
   world.enemies.forEach(e => scene.remove(e.node)); world.projectiles.forEach(p => scene.remove(p.node));
   world.enemies = []; world.projectiles = [];
   resetIds(); clearHistory(); clock.tick = 0; resetDirector();
   S.best = loadBest(S.mode);      // ticks are run-relative so replays compare equal
-  S.seed = seedRun(nextSeed ?? undefined); nextSeed = null; S.dashId = 0;
-  resetLoot(S.seed); resetOvertime(S.seed);
+  S.seed = seedRun(def ? def.seed : (nextSeed ?? undefined)); nextSeed = null; S.dashId = 0;
+  resetLoot(S.seed);
   Object.assign(S, { state: 'playing', realm: 0, hp: T.player.maxHp, score: 0, combo: 0, comboTimer: 0, timeLeft: T.run.totalTime, elapsed: 0,
     dashCd: 0, dashRemaining: 0, invuln: 0, spawnClock: T.run.startSpawnClock, hitStop: 0, banished: 0, maxCombo: 0, crossed: false });
   S.pos.set(...T.player.startPos); S.facing.set(0, -1); S.dashHit.clear(); S.notes = new Set(); resetTips();
   emitEvent('run_started', { seed: S.seed, mode: S.mode });
   Sfx.start(); Sfx.music(true); Sfx.theme(false);                  // before the opening scene / boss init, which pick their own track (music() resets them)
   if (S.mode === 'night') beginCampaign(opts?.level > 0 ? opts.level : 0);
-  else { endCampaign(); beginOvertime(); for (let i = 0; i < T.run.startGhosts; i++) spawnEnemy({ wisp: false, realm: 1 }); playScene('overtime'); }
+  else { endCampaign(); beginOvertime(def); }
   setOverlay(null); hideNote();
   updateHud();
 }
 // Night Shift: replay the court you are in (hearts / relics / loot from when you entered).
 // Overtime / a finished night: a fresh run.
 export function restartRun() {
+  if (S.mode === 'overtime') { hideNote(); otHooks.restart ? otHooks.restart() : startGame(); return false; }        // the same definition and seed, from the very first tick
   if (S.mode === 'night' && campaign.on) Sfx.music(true);        // finish() stopped the score; a retry brings it (or the boss theme) back
   if (S.mode === 'night' && campaign.on && retryLevel()) {
     hideNote();
@@ -95,9 +108,16 @@ export function restartRun() {
 }
 // A cleared Night Shift plays its closing scene, then shows the results.
 const winRun = () => { playScene('ending', () => finish(true)); };
-export function finish(won) {
+export function finish(won, reason) {
   S.state = won ? 'won' : 'lost';
   hideNote();
+  if (S.mode === 'overtime') {                       // the director has the result; the UI (ot/ui.js) shows it
+    if (ot.phase !== 'done') { otEnd(won, reason ?? (won ? 'complete' : 'death')); return; }   // builds the result, then calls back here
+    emitEvent('run_finished', { won, score: S.score, banished: S.banished, maxCombo: S.maxCombo, ranked: !ot.def.practice });
+    Sfx.music(false); won ? Sfx.win() : Sfx.lose();
+    otHooks.results?.(ot.result);
+    return;
+  }
   const prevBest = loadBest(S.mode);
   S.best = Math.max(prevBest, S.score);
   emitEvent('run_finished', { won, score: S.score, banished: S.banished, maxCombo: S.maxCombo });
@@ -124,6 +144,7 @@ export function togglePause() { S.state === 'paused' ? resume() : pause(); }
 // ---------- actions ----------
 export function cross() {
   if (S.dashCd > 0 || S.dashRemaining > 0) return;
+  if (!dashAllowed()) return;                     // Running on Empty: no charge left, the dash is rejected and costs nothing
   if (S.touchCross || S.botAim) aimAssist();
   const fromRealm = S.realm;
   const destRealm = 1 - fromRealm;
@@ -152,6 +173,7 @@ export function cross() {
   S.invuln = Math.max(S.invuln, T.dash.duration + T.dash.invulnPad + grace);
   emitEvent('realm_changed', { from: fromRealm, to: S.realm });
   emitEvent('dash_started', { dashId: S.dashId, from: [S.dashStart.x, S.dashStart.y], to: [S.dashEnd.x, S.dashEnd.y], realm: S.realm });
+  dashAccepted();
   S.flash = 0.35; S.ripple = 0;
   Sfx.cross(S.realm);
   emit(S.pos.x, 0.6, S.pos.y, { n: 16, color: S.realm ? COL.lavender : COL.amber, speed: 3, up: 1.5, life: 0.5 });
@@ -176,7 +198,7 @@ function banish(e) {
   emit(e.pos.x, 0.8, e.pos.y, { n: 10, color: 0xffffff, speed: 2, up: 4, life: 0.5, size: 2, grav: 2 });
   popup(e.pos, `+${pts}${S.combo > 1 ? ` <i>x${S.combo}</i>` : ''}`, S.combo > 1);
   emitEvent('enemy_banished', { id: e.id, wisp: e.wisp, realm: e.realm, combo: S.combo, points: pts, dashId: S.dashId });
-  onBanish(e);
+  onBanish(e); otOnBanish(e);
   dropFrom(e, { souls: campaign.level?.kind === 'souls' });
   Sfx.banish(S.combo);
   try { navigator.vibrate && navigator.vibrate(15); } catch (e) {}
@@ -189,7 +211,7 @@ function takeHit(source) {
   S.hp -= 1; S.combo = 0; S.invuln = T.player.hitInvuln; S.hurt = 1; S.shake = 0.45;
   emit(S.pos.x, 0.8, S.pos.y, { n: 18, color: COL.pink, speed: 3.5, up: 2.5, life: 0.6 });
   emitEvent('player_damaged', { hp: S.hp, source });
-  onDamaged();
+  onDamaged(); otOnDamaged();
   Sfx.hit();
   try { navigator.vibrate && navigator.vibrate(80); } catch (e) {}
   if (S.hp <= 0) finish(false);
@@ -231,15 +253,7 @@ export function update(dt) {
     }
     if (was === 'active' && director.phase === 'intermission') toast(copy.rounds.clear, 2);
     else if (was === 'intermission' && director.phase === 'active') toast(fmt(copy.rounds.start, { n: director.round + 1 }), 2);
-  } else {
-    // endless pacing per the kit's first-level script
-    if (S.spawnClock <= 0 && world.enemies.length < T.pacing.cap(S.elapsed)) {
-      if (S.elapsed > T.pacing.groupAfter && rng.chance(T.pacing.groupChance)) spawnGroup(); else spawnEnemy();
-      S.spawnClock = T.pacing.interval(S.elapsed);
-    }
-    if (S.elapsed > 150 && !S.notes.has('final')) { S.notes.add('final'); toast(copy.toasts.midnight, 3); }
-    const shift = tickOvertime(dt); if (shift) toast(shift, 2.5);
-  }
+  } else otPre();                                    // Overtime: waves, formations, shrine rotation (ot/director.js)
   if (checkTips()) return;
 
   // player movement / dash
@@ -265,6 +279,7 @@ export function update(dt) {
     if (keys.has('KeyW') || keys.has('ArrowUp')) iz -= 1;
     if (touch.active) { ix = touch.x * touch.mag; iz = touch.y * touch.mag; }
     if (S.botInput) { ix = S.botInput.x; iz = S.botInput.y; }
+    if (S.mode === 'overtime') recordMove(ix, iz);
     const l = Math.hypot(ix, iz);
     if (l > 0.01) {
       S.facing.set(ix / l, iz / l);
@@ -316,6 +331,7 @@ export function update(dt) {
       continue;
     }
     if (e.stun > 0) { e.stun -= dt; continue; }      // shoved by a spellbook pulse or the Bellstone
+    if (e.hunter) { driveHunter(e, dt, roundOv()); continue; }   // Ghost Hunt: a ranged ghost lives in its own world, whichever one you are in
     const from = _tmpC.copy(e.pos);
     // a decoy lantern in the ghost's realm draws it instead of the player (aim, approach and bites all go to the lantern)
     const lure = lureFor(e);
@@ -323,7 +339,7 @@ export function update(dt) {
     const d = _tmpA.length();
     if (d > 0.01) _tmpB.copy(_tmpA).multiplyScalar(1 / d); else _tmpB.set(0, 0);
     const dp = lure ? e.pos.distanceTo(S.pos) : d;       // distance to the player, for contact
-    if (e.realm !== S.realm) {                          // drifting, harmless (still gnaws a lantern it reaches)
+    if (e.realm !== S.realm && !e.pursue) {             // drifting, harmless (still gnaws a lantern it reaches). Outrun ghosts keep up the chase in both worlds
       e.pos.addScaledVector(_tmpB, T.enemy.inactiveDrift * dt);
       if (lure && d < T.items.lure.contact) hurtLure(lure, T.items.lure.dps * dt);
       continue;
@@ -360,7 +376,7 @@ export function update(dt) {
         e.shoot = K.bloom.interval;
       }
     } else if (e.kind === 'choir') e.pos.addScaledVector(_tmpB, K.choir.speed * dt);
-    else e.pos.addScaledVector(_tmpB, (T.enemy.wandererSpeed + S.elapsed * T.enemy.wandererSpeedPerSec) * dt);
+    else e.pos.addScaledVector(_tmpB, (e.spd ?? (T.enemy.wandererSpeed + S.elapsed * T.enemy.wandererSpeedPerSec)) * (ot.on ? ot.pursuit : 1) * dt);
     if (motion()) {
       // Obstacles (fountain, realm walls): chasers push straight at the player, so some get pinned. Each ghost has a fixed
       // "wit" (from its id, so no rng is consumed). A pinned ghost notices after a delay (quick-witted ~0.3 s, dim ~5 s), then
@@ -386,7 +402,7 @@ export function update(dt) {
       e.pos.y = THREE.MathUtils.clamp(e.pos.y, -T.arena.z + T.arena.enemyPad, T.arena.z - T.arena.enemyPad);
     }
     if (lure && d < T.items.lure.contact) hurtLure(lure, T.items.lure.dps * dt);
-    if (dp < T.enemy.contactRadius && S.invuln <= 0 && S.dashRemaining <= 0) {
+    if (e.realm === S.realm && dp < T.enemy.contactRadius && S.invuln <= 0 && S.dashRemaining <= 0) {
       takeHit({ kind: 'contact', id: e.id });
       if (lure) { _tmpB.copy(S.pos).sub(e.pos); const l = _tmpB.length(); if (l > 0.01) _tmpB.multiplyScalar(1 / l); }
       e.pos.addScaledVector(_tmpB, -T.enemy.contactKnockback); if (S.state !== 'playing') return;
@@ -403,8 +419,10 @@ export function update(dt) {
   // world.projectiles
   for (const b of [...world.projectiles]) {
     if (loot.freeze > 0 && b.realm === S.realm) continue;
-    b.pos.addScaledVector(b.dir, T.projectile.speed * dt); b.life -= dt;
-    if (shotBlocked(b.pos, b.realm)) b.life = 0;
+    const prev = b.ot ? b.pos.clone() : null;
+    b.pos.addScaledVector(b.dir, (b.speed ?? T.projectile.speed) * dt); b.life -= dt;
+    // Overtime shots are swept against every wall of their own world (a wall beats the player on a tie); campaign shots keep the point test
+    if (b.ot ? segBlocked(prev, b.pos, b.realm, 0.15) : shotBlocked(b.pos, b.realm)) b.life = 0;
     if (fx() < dt * 30 && b.realm === S.realm) emit(b.pos.x, 0.7, b.pos.y, { n: 1, color: COL.violet, speed: 0.2, up: 0.2, life: 0.3, grav: 0 });
     if (b.life > 0) for (const l of loot.lures) if (l.realm === b.realm && l.hp > 0 && b.pos.distanceTo(l.pos) < 0.55) { hurtLure(l, 1); b.life = 0; break; }
     if (b.life > 0 && b.realm === S.realm && b.pos.distanceTo(S.pos) < T.projectile.hitRadius && S.invuln <= 0) { takeHit({ kind: 'projectile' }); b.life = 0; if (S.state !== 'playing') return; }
@@ -415,6 +433,7 @@ export function update(dt) {
     takeHit({ kind: 'boss' }); if (S.state !== 'playing') return;
   }
   tickLoot(dt);
+  if (S.mode === 'overtime') { otPost(); return; }          // damage above was resolved first: a hit on the final tick beats the round clear
   const sig = tickCampaign(dt);
   if (sig === 'hurt') { takeHit({ kind: 'boss' }); if (S.state !== 'playing') return; }
   else if (sig === 'win') { winRun(); return; }

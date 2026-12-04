@@ -10,6 +10,7 @@ import { campaign } from '../campaign/state.js';
 
 const seen = [];                                     // last frame's { state, hp, spark } per pillar
 on('level_started', () => { seen.length = 0; });
+on('ot_stage_started', () => { seen.length = 0; });
 on('ward_destroyed', e => { const w = campaign.wards[e.id]; if (w) fxSparks(null, w.x, 1.4, w.z, { n: 40, color: 0xff9a3c }); });
 
 // ---------- health bars ----------

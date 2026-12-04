@@ -37,11 +37,13 @@ function step(page, seconds, dt = FRAME) {
 
 // Start a fresh run in a controlled arena: no enemies, no random spawns, tutorial tips pre-dismissed
 // (unless `tips` is passed), player at the arena centre facing -z (up the screen).
-// `mode`: 'night' | 'endless'. Tutorial tips only fire in Night Shift.
+// `mode`: 'night' | 'overtime'. Tutorial tips only fire in Night Shift. In Overtime the director is switched off so the arena stays empty
+// (the ranked rules have their own tests in tests/overtime.spec.js).
 function startRun(page, { tips = false, mode, x = 0, z = 0, fx = 0, fz = -1 } = {}) {
   return page.evaluate(([withTips, m, px, pz, dx, dz]) => {
     const G = window.__GS;
     G.startGame(m ? { mode: m } : undefined);
+    if (G.overtime) G.overtime.state.on = false;
     G.clearEnemies();
     if (!withTips) G.skipTips();
     G.S.spawnClock = 1e9;
@@ -86,12 +88,11 @@ function snap(page) {
 // Count writes to localStorage `gs_best` (finish() writes it exactly once per game-over).
 function countFinishCalls(page) {
   return page.evaluate(() => {
-    window.__finishCalls = 0;
-    const orig = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (k, v) { if (k === 'gs_best') window.__finishCalls++; return orig.call(this, k, v); };
+    window.__finishFrom = window.__GS.events.history.length;
   });
 }
-const finishCalls = page => page.evaluate(() => window.__finishCalls);
+// run_finished events since countFinishCalls (the event fires once per finished run in every mode)
+const finishCalls = page => page.evaluate(() => window.__GS.events.history.slice(window.__finishFrom).filter(e => e.type === 'run_finished').length);
 
 module.exports = {
   test, expect, boot, step, startRun, quiet, place, addEnemy, addProjectile, setState, snap,

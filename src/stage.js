@@ -177,3 +177,11 @@ export function unstick(p, realm) {
 export function shotBlocked(p, realm) {
   return !!blocked(p, realm, 0.15);
 }
+// Swept version for fast shots and line-of-sight: the first sampled point of a->b inside a permanent or matching-realm solid (radius `rad`),
+// or null. Samples are 8 cm apart, far thinner than any wall, so nothing tunnels through.
+export function segBlocked(a, b, realm, rad = 0.15) {
+  if (!level?.walls && !level?.solids) return null;
+  const len = a.distanceTo(b), n = Math.max(1, Math.ceil(len / 0.08)), q = new THREE.Vector2();
+  for (let i = 1; i <= n; i++) { q.copy(a).lerp(b, i / n); if (blocked(q, realm, rad)) return q.clone(); }
+  return null;
+}

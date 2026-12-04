@@ -28,12 +28,12 @@ test('arrows / A-D move and wrap, the description follows, Esc returns to the ti
   await page.keyboard.press('ArrowRight');
   expect(await selected(page)).toBe('quick');
   await page.keyboard.press('KeyD');
-  expect(await selected(page)).toBe('endless');
-  await expect(page.locator('.ms-desc')).toHaveText(copy.modeSelect.modes.endless.desc);
+  expect(await selected(page)).toBe('overtime');
+  await expect(page.locator('.ms-desc')).toHaveText(copy.modeSelect.modes.overtime.desc);
   await page.keyboard.press('ArrowRight');
   expect(await selected(page)).toBe('night');            // wraps
   await page.keyboard.press('KeyA');
-  expect(await selected(page)).toBe('endless');          // wraps back
+  expect(await selected(page)).toBe('overtime');          // wraps back
   await expect(page.locator('.ms-dots .ui-dot_on')).toHaveCount(1);
   await page.keyboard.press('Escape');
   expect(await state(page)).toBe('title');
@@ -57,11 +57,13 @@ test('mouse: hovering highlights a card, clicking it starts that mode', async ({
   await openSelect(page);
   const over = page.locator('.ms-card').nth(2);
   await over.hover();
-  expect(await selected(page)).toBe('endless');
+  expect(await selected(page)).toBe('overtime');
   await expect(over).toHaveClass(/sel/);
   await over.click();
-  expect(await state(page)).toBe('playing');
-  expect(await page.evaluate(() => window.__GS.S.mode)).toBe('endless');
+  expect(await state(page)).toBe('brief');                // Overtime opens today's challenge brief first
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__GS.S.state === 'playing');
+  expect(await page.evaluate(() => window.__GS.S.mode)).toBe('overtime');
 });
 
 test('arrow buttons step the selection', async ({ page }) => {
@@ -70,17 +72,17 @@ test('arrow buttons step the selection', async ({ page }) => {
   expect(await selected(page)).toBe('quick');
   await page.locator('.ms-arrow.l').click();
   await page.locator('.ms-arrow.l').click();
-  expect(await selected(page)).toBe('endless');
+  expect(await selected(page)).toBe('overtime');
 });
 
 test('the last started mode is remembered across a reload', async ({ page }) => {
   await openSelect(page);
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('Enter');
-  expect(await page.evaluate(() => localStorage.getItem('gs_mode'))).toBe('endless');
+  expect(await page.evaluate(() => localStorage.getItem('gs_mode'))).toBe('overtime');
   await boot(page);
   await openSelect(page);
-  expect(await selected(page)).toBe('endless');
+  expect(await selected(page)).toBe('overtime');
 });
 
 test('game over: Enter replays the same shift, Esc (or the link) goes back to the select screen', async ({ page }) => {
@@ -99,14 +101,16 @@ test('game over: Enter replays the same shift, Esc (or the link) goes back to th
   expect(await state(page)).toBe('select');
   await page.keyboard.press('Escape');
   expect(await state(page)).toBe('title');
-  await page.evaluate(() => { const G = window.__GS; G.startGame({ mode: 'endless' }); G.S.hp = 0; });
+  await page.evaluate(() => { const G = window.__GS; G.startGame({ mode: 'overtime' }); G.S.hp = 0; });
   await page.evaluate(() => { const G = window.__GS; G.S.hp = 1; G.S.invuln = 0; G.skipTips(); G.addEnemy(G.S.pos.x, G.S.pos.y - 0.3, 0); G.stepSim(1 / 60, 5); });
   await page.locator('[data-res="modes"]').click();     // clicks are deliberate: no delay needed
+  expect(await state(page)).toBe('brief');                // an Overtime result goes back to its challenge brief; Esc there reaches the select screen
+  await page.keyboard.press('Escape');
   expect(await state(page)).toBe('select');
 });
 
 test('best scores are kept per mode', async ({ page }) => {
-  await page.evaluate(() => { localStorage.setItem('gs_best', '900'); localStorage.removeItem('gs_best_night'); });
+  await page.evaluate(() => { localStorage.removeItem('gs_best_night'); });
   await page.evaluate(() => {
     const G = window.__GS;
     G.startGame({ mode: 'night' }); G.skipTips();
@@ -114,10 +118,9 @@ test('best scores are kept per mode', async ({ page }) => {
     G.addEnemy(G.S.pos.x, G.S.pos.y - 0.3, 0); G.stepSim(1 / 60, 5);
   });
   expect(await state(page)).toBe('lost');
-  const b = await page.evaluate(() => ({ night: localStorage.getItem('gs_best_night'), endless: localStorage.getItem('gs_best') }));
-  expect(b).toEqual({ night: '1200', endless: '900' });
+  const b = await page.evaluate(() => ({ night: localStorage.getItem('gs_best_night') }));
+  expect(b).toEqual({ night: '1200' });
   await page.evaluate(() => window.__GS.modeSelect.open());
-  await expect(page.locator('.ms-card').nth(2)).toContainText(copy.modeSelect.modes.endless.lines[1][1].replace('{best}', '900'));
 });
 
 test('layout sits on the pixel grid and fits the viewport', async ({ page }) => {
@@ -174,7 +177,7 @@ test('results panel fits the viewport without a NEW BEST flag when the score is 
   await page.evaluate(() => {
     localStorage.setItem('gs_best', '5000');
     const G = window.__GS;
-    G.startGame({ mode: 'endless' }); G.skipTips();
+    G.startGame({ mode: 'overtime' }); G.skipTips();
     G.S.score = 300; G.S.hp = 1; G.S.invuln = 0; G.addEnemy(G.S.pos.x, G.S.pos.y - 0.3, 0); G.stepSim(1 / 60, 5);
   });
   expect(await page.evaluate(() => window.__GS.S.state)).toBe('lost');
@@ -227,7 +230,10 @@ test('Overtime always plays the untouched numbers, whatever tier is picked', asy
   await page.keyboard.press('KeyW'); await page.keyboard.press('KeyW');               // Dead of Night picked
   await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
-  expect(await page.evaluate(() => ({ mode: window.__GS.S.mode, tier: window.__GS.currentTier(), hp: window.__GS.S.hp }))).toEqual({ mode: 'endless', tier: 3, hp: 3 });
+  expect(await state(page)).toBe('brief');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__GS.S.state === 'playing');
+  expect(await page.evaluate(() => ({ mode: window.__GS.S.mode, tier: window.__GS.currentTier(), hp: window.__GS.S.hp }))).toEqual({ mode: 'overtime', tier: 3, hp: 3 });
 });
 
 test('Night Shift keeps a separate best per tier (Midnight keeps the original key)', async ({ page }) => {

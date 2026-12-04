@@ -5,7 +5,8 @@ import { canvas, camera } from './render.js';
 import { S } from './state.js';
 import { copy, fmt, kbTc } from './copy.js';
 import { director, roundsTotal } from './director.js';
-import { overtime } from './overtime.js';
+import { ot, dashCdMul } from './ot/director.js';
+import { otClock, otLabel } from './ot/text.js';
 import { TUNING } from './tuning.js';
 import { avatarPos } from './avatars.js';
 import { loot, bagCount, ITEM_ORDER, useItem, nearestPickup, pickupName } from './loot.js';
@@ -84,7 +85,7 @@ function phaseLabel() {
     if (director.phase === 'intermission') return fmt(copy.rounds.next, { s: Math.max(1, Math.ceil(TUNING.night.intermission - director.waited)) });
     return fmt(copy.rounds.label, { n: director.round + 1, total: roundsTotal() });
   }
-  if (S.mode === 'endless' && overtime.loc) return overtime.loc.name.toUpperCase();
+  if (S.mode === 'overtime' && ot.on) return otLabel();
   return (PHASES.find(p => S.elapsed < p[0]) || PHASES[PHASES.length - 1])[1];
 }
 
@@ -130,14 +131,14 @@ export function updateHud() {
     if (lastHp > S.hp) hud.hearts.classList.remove('shake'), void hud.hearts.offsetWidth, hud.hearts.classList.add('shake');
     lastHp = S.hp;
   }
-  const bag = `${copy.bag.button} ${bagCount()}/${TUNING.items.cap}`;
+  const bag = S.mode === 'overtime' ? `${copy.bag.button} ${bagCount()}` : `${copy.bag.button} ${bagCount()}/${TUNING.items.cap}`;
   if (bag !== lastBag) { lastBag = bag; hud.bag.textContent = bag; hud.bag.classList.toggle('on', !!bag); }
   const held = ITEM_ORDER.map((id, i) => loot.inv[id] > 0 ? `<button type="button" class="it" data-use="${id}"><i>${i + 1}</i>${copy.items[id].name} <b>x${loot.inv[id]}</b></button>` : '').join('');
   if (held !== lastItems) { lastItems = held; hud.items.innerHTML = held; }
-  hud.clock.textContent = clockText();
+  hud.clock.textContent = S.mode === 'overtime' && ot.on ? otClock() : clockText();
   hud.phase.textContent = phaseLabel();
   const ready = S.dashCd <= 0 && S.dashRemaining <= 0;
-  const charge = 1 - S.dashCd / DASH_COOLDOWN;
+  const charge = Math.min(1, 1 - S.dashCd / (DASH_COOLDOWN * dashCdMul()));
   const segs = Math.round(6 * charge);   // whole pixel segments, not a smooth fill
   if (segs !== lastSegs) { lastSegs = segs; hud.bar.innerHTML = Array.from({ length: 6 }, (_, i) => spr(i < segs ? 'seg_on' : 'seg_off')).join(''); }
   hud.lantern.classList.toggle('ready', ready);

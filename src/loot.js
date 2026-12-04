@@ -25,7 +25,7 @@ const emptyInv = () => Object.fromEntries(ITEM_ORDER.map(k => [k, 0]));
 
 export const loot = { inv: emptyInv(), bubble: 0, freeze: 0, magnet: 0, swift: 0, pickups: [], lures: [], turrets: [], pity: 0, preview: null };
 // set by game.js: walk(from, to, realm) -> Vector2 obeying walls; popup(pos, html); toast(html, secs)
-export const hooks = { walk: (a, b) => b, popup: () => {}, toast: () => {} };
+export const hooks = { walk: (a, b) => b, popup: () => {}, toast: () => {}, canUse: () => true, used: () => {} };
 
 const lootRng = createRng(7);
 const group = new THREE.Group(); group.name = 'loot'; scene.add(group);
@@ -167,7 +167,7 @@ function pickWeighted(table) {
 }
 // Roll a drop for a banished ghost. ctx.souls: the level collects souls (Soul Draw only makes sense there).
 export function dropFrom(e, ctx = {}) {
-  if (S.mode !== 'night' && S.mode !== 'endless') return null;
+  if (S.mode !== 'night') return null;                      // Overtime has no random pickups
   const D = T.items.drop, p = (D.base + loot.pity) * (T.difficulty.loot ?? 1);
   if (lootRng() >= p) { loot.pity += D.pity; return null; }
   loot.pity = 0;
@@ -198,7 +198,7 @@ function collect(p) {
 
 // ---------- using items ----------
 export function useItem(id) {
-  if (S.state !== 'playing' || !(loot.inv[id] > 0)) return false;
+  if (S.state !== 'playing' || !(loot.inv[id] > 0) || !hooks.canUse()) return false;      // Overtime: no item use between rounds
   const I = T.items;
   if (isLure(id)) {
     if (loot.lures.length >= I.lure.maxActive) { hooks.toast(copy.bag.tooMany, 1.5); return false; }
@@ -213,7 +213,7 @@ export function useItem(id) {
     addArea(t, k.radius);
     loot.turrets.push(t);
   }
-  loot.inv[id] -= 1; Sfx.drop(); emitEvent('item_used', { id, realm: S.realm });
+  loot.inv[id] -= 1; Sfx.drop(); emitEvent('item_used', { id, realm: S.realm }); hooks.used(id);
   return true;
 }
 // test / bot helper

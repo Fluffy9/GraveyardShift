@@ -19,7 +19,7 @@
   }
   const V = (x, y) => new S.pos.constructor(x, y);
   const chaseSpeed = e => e.ward ? e.wardSpeed : e.kind === 'moth' ? T.spirits.moth.speed : e.kind === 'choir' ? T.spirits.choir.speed
-    : e.kind === 'wisp' || e.kind === 'bell' ? 0.9 : e.kind === 'bloom' ? 0.2 : T.enemy.wandererSpeed + S.elapsed * T.enemy.wandererSpeedPerSec;
+    : e.kind === 'wisp' || e.kind === 'bell' ? 0.9 : e.kind === 'bloom' ? 0.2 : e.spd ?? (T.enemy.wandererSpeed + S.elapsed * T.enemy.wandererSpeedPerSec);
   const KILL_VALUE = { wanderer: 1, wisp: 1.3, moth: 1.25, bell: 1.5, bloom: 1.2, choir: 1 };
 
   function createRunner(params, opts = {}) {
@@ -62,7 +62,7 @@
       for (const p of sees.proj ? G.projectiles : []) {
         if (p.realm !== realm) continue;
         for (const k of [0.5, 1]) {
-          const px = p.pos.x + p.dir.x * T.projectile.speed * tau * k, py = p.pos.y + p.dir.y * T.projectile.speed * tau * k;
+          const ps = p.speed ?? T.projectile.speed, px = p.pos.x + p.dir.x * ps * tau * k, py = p.pos.y + p.dir.y * ps * tau * k;
           if (hyp(px - x, py - y) < 1.0) { th += 1.4; break; }
         }
       }
@@ -87,10 +87,11 @@
 
     const clampTo = (v, m) => Math.max(-m, Math.min(m, v));
     // ---------------- dash planning ----------------
-    const lvl = () => G.campaign.level;
+    const OT = () => (G.overtime.state.on ? G.overtime.state : null);
+    const lvl = () => (OT() ? G.overtime.stage() : G.campaign.level);
     const motion = () => { const l = lvl(); return !!(l && (l.portals || l.portalsNS || l.walls || l.solids)); };
     function plan(dir) {
-      const dist = T.dash.distance * (G.campaign.relics.includes('key') ? T.campaign.relicKey : 1);
+      const dist = T.dash.distance * (G.campaign.relics.includes('key') ? T.campaign.relicKey : 1) * (OT() ? G.overtime.distMul() : 1);
       if (motion()) {
         const r = G.bot.planDash(S.pos, V(dir.x, dir.y), dist, 1 - S.realm);
         return { segs: r.segs.map(([a, b]) => [a.x, a.y, b.x, b.y]), end: [r.pos.x, r.pos.y] };
@@ -125,7 +126,34 @@
       return kills * 1.0 + boss * 2.6 + wSafe * (Math.min(before, 3) - Math.min(after, 3)) + setup + extra;
     }
     // ---------------- goals ----------------
+    // Overtime: the same brain, with goals read from the challenge (pillars, shrine, hunters) instead of the campaign court
+    function otContext() {
+      const o = OT(), k = o.def.objective.kind, C = G.campaign, R = S.realm, ctx = { kind: lvl().kind, phase: 'play', targets: [], goal: null, souls: false, budget: k === 'budget' };
+      for (const e of G.enemies) if (e.realm !== R && e.spawn <= 0) ctx.targets.push(e);
+      const near = (arr, f) => { let best = null, bd = 1e9; for (const e of arr) { const d = f(e); if (d < bd) { bd = d; best = e; } } return best; };
+      const dist = e => hyp(e.pos.x - S.pos.x, e.pos.y - S.pos.y);
+      if (o.phase !== 'round') return ctx;
+      if (k === 'wards') {
+        const live = C.wards.filter(w => w.alive);
+        const wd = e => Math.min(...live.map(w => hyp(w.x - e.pos.x, w.z - e.pos.y)), 99);
+        ctx.wardBias = e => 1 + Math.max(0, 5 - wd(e)) * 0.25;
+        const t = near(ctx.targets, e => wd(e) + dist(e) * 0.4);
+        ctx.goal = t ? [t.pos.x, t.pos.y] : [0, 0.5]; ctx.target = t;
+      } else if (k === 'souls') {
+        ctx.souls = true;
+        const s = C.souls, sh = G.overtime.activeShrine(), orbs = s.orbs;
+        const bankNow = s.carried >= bankAt || (s.carried > 0 && !orbs.length && !ctx.targets.length);
+        if (bankNow) ctx.goal = sh;
+        else if (orbs.length && s.lock <= 0) { const b = near(orbs, q => hyp(q.x - S.pos.x, q.z - S.pos.y)); ctx.goal = [b.x, b.z]; }
+        else { const t = near(ctx.targets, dist); ctx.target = t; ctx.goal = t ? [t.pos.x, t.pos.y] : sh; }
+      } else {
+        const t = near(ctx.targets, e => dist(e) - (e.hunter ? 3 : 0));
+        ctx.target = t; ctx.goal = t ? [t.pos.x, t.pos.y] : null;
+      }
+      return ctx;
+    }
     function context() {
+      if (OT()) return otContext();
       const C = G.campaign, L = lvl(), ctx = { kind: L.kind, phase: C.phase, targets: [], goal: null, souls: false };
       const R = S.realm;
       for (const e of G.enemies) if (e.realm !== R && e.spawn <= 0) ctx.targets.push(e);
@@ -179,9 +207,10 @@
     }
     function tryDash(ctx) {
       if (S.dashCd > 0 || S.dashRemaining > 0) return false;
+      if (ctx.budget && OT().dashesLeft <= 0) return false;
       let best = null, bestS = -1e9;
       for (const d of candidates(ctx)) { const sc = evalDash(d, ctx) + scoreNoise * gauss(rnd); if (sc > bestS) { bestS = sc; best = d; } }
-      if (!best || bestS < dashTheta) return false;
+      if (!best || bestS < (ctx.budget ? 0.95 : dashTheta)) return false;
       const a = Math.atan2(best.y, best.x) + aimSigma * gauss(rnd);
       S.facing.set(Math.cos(a), Math.sin(a));
       G.cross();
@@ -285,6 +314,7 @@
       S.botInput = brain.input;            // first, so the run starts as a bot run: story scenes and cutscenes skip themselves
       G.setNextSeed(params.seed >>> 0);
       if (opts.tier != null) G.setTier(opts.tier);
+      if (opts.ot) { G.overtime.state.ranked = false; G.startGame({ mode: 'overtime', def: G.overtime.config.buildDefinition(opts.ot.id, { seed: params.seed >>> 0, practice: !!opts.ot.practice }) }); G.S.botInput = brain.input; return; }
       G.startGame({ mode: 'night' });
       G.skipTips('all');
       if (opts.levelId) G.loadLevel(opts.levelId);
@@ -313,6 +343,8 @@
         if (G.events.history.length > 400) G.events.history.length = 0;
       } else if (S.state === 'relic') {
         pickRelic();
+      } else if (S.state === 'won' && opts.ot) { rec.won = true; done = true; return false;
+      } else if (S.state === 'lost' && opts.ot) { rec.deaths++; done = true; return false;
       } else if (S.state === 'won') {
         rec.won = true;
         if (clip && opts.levelId) G.loadLevel(opts.levelId);   // keep the clip rolling on the same court
@@ -335,6 +367,7 @@
     }
     function finish() {
       rec.playtime = ticks * DT;
+      if (opts.ot) { const r = G.overtime.state.result; rec.ot = r && { id: r.id, done: r.done, tuple: r.tuple, reason: r.reason, ticks: r.ticks, rounds: r.rounds.map(x => ({ r: x.round, hp: x.hp, kills: x.kills, score: x.score })), hash: r.hash }; }
       rec.reached = rec.levels.filter(Boolean).length;
       rec.cleared = rec.levels.filter(l => l && l.cleared).length;
       S.botInput = null; offs.forEach(f => f());

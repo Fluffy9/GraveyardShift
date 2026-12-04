@@ -12,13 +12,15 @@ onFrame(t => {
   for (const f of flames) if (f.parent?.visible) { f.scale.set(1 + Math.sin(t * 7) * 0.06, 1 + Math.sin(t * 5.3) * 0.12, 1 + Math.cos(t * 6.1) * 0.06); f.rotation.y = t * 0.8; }
   for (const r of rocks) if (r.node.parent?.visible) r.node.position.y = r.y + Math.sin(t * 0.7 + r.p) * 0.2;
 });
+export const shrineParts = [];                          // the central shrine's nodes (Overtime's Special Delivery hides them; its shrines move)
 export function build() {
   const g = group('hollow_grounds');
   g.add(groundPlane(hollowGround()));
-  inst('soul_shrine', 0, 0, Math.PI / 8, 1, g);
+  const shr = inst('soul_shrine', 0, 0, Math.PI / 8, 1, g);
   const v = inst('spirit_vessel', 0, 0, 0, 1, g); v.position.y = 0.22;
   const f = inst('soul_flame', 0, 0, 0, 1.1, g); f.position.y = 0.95; flames.push(f);
   const sl = new THREE.PointLight(0x5ff0d8, 16, 8, 1.5); sl.position.set(0, 1.6, 0); g.add(sl);
+  shrineParts.push(shr, v, f, sl);
   // perimeter: broken walls and fence runs with gaps, the ruined gate to the south
   for (const [x, z, r] of [[-9.4, -9.5, 0], [-3.5, -9.9, 0.05], [3.8, -9.7, -0.05], [-11.9, -4.0, Math.PI / 2], [-11.9, 4.4, Math.PI / 2 + 0.1],
     [11.9, -1.5, Math.PI / 2], [11.9, 5.6, Math.PI / 2 - 0.1], [-7.0, 9.6, 0.05], [7.4, 9.5, -0.04]]) inst('wall_ruin', x, z, r, 1, g);

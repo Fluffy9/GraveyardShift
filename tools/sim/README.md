@@ -8,6 +8,7 @@ players, then reports where the funnel leaks. Used to calibrate the five difficu
 node tools/sim/run.mjs --players 100 --tier 3          # one tier; writes tools/sim/out/run_t3.json + prints the funnel
 node tools/sim/run.mjs --players 100 --tier 1 --out tools/sim/out/t1.json   # (compare.mjs reads out/t1..t5.json)
 node tools/sim/run.mjs --players 20 --tier 5 --skill 0.95 --att 0.95        # fixed-trait cohort (e.g. "can an expert win this?")
+node tools/sim/ot.mjs --challenge all --players 100 --seed 11   # Overtime: one attempt per player per challenge (see OVERTIME_BALANCE.md)
 node tools/sim/compare.mjs                   # markdown ladder of all five tiers
 ```
 ~35 s per 100 players on two cores. The same seed gives the same 100 people (and the same levels / RNG) every time, so

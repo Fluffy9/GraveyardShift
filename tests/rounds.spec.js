@@ -152,67 +152,7 @@ test('restart during an intermission starts clean on Round 1 with no stale spawn
   expect(await page.evaluate(() => window.__GS.S.mode)).toBe('night');   // restart keeps the mode
 });
 
-test('Overtime (endless) has no director and no timer win: the run ends only when you fall', async ({ page }) => {
-  await page.evaluate(() => { const G = window.__GS; G.startGame({ mode: 'endless' }); G.skipTips(); });
-  expect(await dir(page)).toMatchObject({ phase: 'idle' });
-  expect(await count(page, 'round_started')).toBe(0);
-  await page.evaluate(() => { window.__GS.S.timeLeft = 0.01; window.__GS.clearEnemies(); window.__GS.S.spawnClock = 1e9; });
-  await sim(page, 1 / 60, 2);
-  expect((await snap(page)).state).toBe('playing');
-});
-
-test('OT-01 Overtime starts in the Old Churchyard, then rotates through every location without repeating back to back', async ({ page }) => {
-  const seq = await page.evaluate(() => {
-    const G = window.__GS; G.setNextSeed(1234); G.startGame({ mode: 'endless' });
-    G.skipTips();
-    const seen = [G.overtime.loc.id];
-    for (let i = 0; i < 4000 && seen.length < 13; i++) {
-      G.S.hp = 3; G.S.spawnClock = 1e9; G.clearEnemies(); G.stepSim(0.25, 1);
-      if (G.overtime.loc.id !== seen[seen.length - 1]) seen.push(G.overtime.loc.id);
-    }
-    return seen;
-  });
-  expect(seq[0]).toBe('old_churchyard');
-  expect(seq.length).toBeGreaterThanOrEqual(13);
-  for (let i = 1; i < seq.length; i++) expect(seq[i]).not.toBe(seq[i - 1]);
-  expect(new Set(seq).size).toBe(6);
-});
-
-test('OT-02 a shift clears the floor, moves you to the new start and grants a grace period; same seed gives the same order', async ({ page }) => {
-  const run = () => page.evaluate(() => {
-    const G = window.__GS; G.setNextSeed(77); G.startGame({ mode: 'endless' });
-    G.skipTips();
-    G.S.spawnClock = 1e9; G.S.hp = 3;
-    const ids = [];
-    let shifted = null;
-    for (let i = 0; i < 3000 && ids.length < 4; i++) {
-      G.S.hp = 3; G.stepSim(0.1, 1);
-      if (!ids.length || G.overtime.loc.id !== ids[ids.length - 1]) {
-        ids.push(G.overtime.loc.id);
-        if (ids.length === 2) shifted = { enemies: G.enemies.length, inv: G.S.invuln > 0, start: G.overtime.loc.start, pos: [G.S.pos.x, G.S.pos.y] };
-      }
-    }
-    return { ids, shifted };
-  });
-  const a = await run(), b = await run();
-  expect(a.ids).toEqual(b.ids);
-  expect(a.shifted.enemies).toBe(0);
-  expect(a.shifted.inv).toBe(true);
-  expect(Math.hypot(a.shifted.pos[0] - a.shifted.start[0], a.shifted.pos[1] - a.shifted.start[1])).toBeLessThan(0.5);
-});
-
-test('OT-03 spawns in an obstacle location never land inside a wall', async ({ page }) => {
-  const bad = await page.evaluate(() => {
-    const G = window.__GS; G.startGame({ mode: 'endless' });
-    G.skipTips();
-    G.setStage(G.LEVELS.find(l => l.id === 'catacombs'));
-    let n = 0;
-    for (let i = 0; i < 60; i++) { G.spawnEnemy(); }
-    for (const e of G.enemies) if (G.blocked(e.pos, e.realm, 0.3)) n++;
-    return n;
-  });
-  expect(bad).toBe(0);
-});
+// Overtime (the three-round daily challenge) is covered by tests/overtime.spec.js.
 
 test('HUD shows the round (not the Overtime phase) while the intro tip freezes the first tick', async ({ page }) => {
   await page.evaluate(() => { window.__GS.startGame({ mode: 'night' }); window.__GS.stepManual(1 / 60, 1); });

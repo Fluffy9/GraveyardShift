@@ -1,5 +1,5 @@
 // Contract tests for BUILD_SPEC.md systems that do not exist in the live game yet.
-// Each case is skipped, cites its row in TEST_PLAN.md, and must NOT be faked against the endless spawner.
+// Each case is skipped, cites its row in TEST_PLAN.md, and must NOT be faked against a simplified spawner.
 // When the feature ships: replace the skip with a real test and (for SCORE-04 / REALM-02) flip the
 // matching "current behavior" assertion in combat.spec.js / survival.spec.js.
 // VIS-01 / VIS-02 are manual screenshot checks (TEST_PLAN.md) and intentionally have no automated case.

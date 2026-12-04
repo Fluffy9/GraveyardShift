@@ -10,7 +10,11 @@ import { startGame, restartRun, finish, cross, dismissTip, setNextSeed } from '.
 import { TIP_IDS } from './tips.js';
 import { campaign, chooseRelic, loadLevel, retryLevel, snapshot as campaignSnap } from './campaign.js';
 import { director } from './director.js';
-import { overtime } from './overtime.js';
+import { ot, activeShrine, statsNow, leaveOvertime, dashDistMul } from './ot/director.js';
+import * as otConfig from './ot/config.js';
+import * as otScore from './ot/score.js';
+import { service as otService } from './ot/service.js';
+import { replayRun } from './ot/replay.js';
 import { setTier, currentTier, TIERS } from './difficulty.js';
 import { loadBest, saveBest } from './progress.js';
 import { loot, ITEM_ORDER, useItem, grant, addPickup, dropFrom, nearestPickup, pickupName } from './loot.js';
@@ -32,7 +36,7 @@ import { on, history } from './sim/events.js';
 export function installTestHooks({ stepManual, stepSim, frameStats }) {
   window.__GS = {
     // state
-    S, scene, director, overtime, campaign, loot, TUNING,
+    S, scene, director, ot, campaign, loot, TUNING,
     get enemies() { return world.enemies; }, get projectiles() { return world.projectiles; },
     campaignSnap, vfxStats, frameStats,
     // stepping: stepSim = simulation only (fast); stepManual = simulation + render (screenshots)
@@ -64,6 +68,8 @@ export function installTestHooks({ stepManual, stepSim, frameStats }) {
     addProjectile: (x, z, dx, dz, realm) => spawnProjectile(new THREE.Vector2(x, z), new THREE.Vector2(dx, dz), realm),
     clearEnemies: () => [...world.enemies].forEach(removeEnemy),
     removeEnemies: pred => [...world.enemies].filter(pred).forEach(removeEnemy),
+    // Overtime (src/ot): definitions, ranking, the local daily service, and the deterministic replay
+    overtime: { stage: () => LEVELS.find(l => l.id === ot.def?.stageId) || null, distMul: () => dashDistMul(), state: ot, config: otConfig, score: otScore, service: otService, activeShrine, stats: statsNow, leave: leaveOvertime, replay: (def, log, o) => replayRun(def, log, { stepSim, ...o }) },
     // headless bot (tools/sim): level data, wall test, and a retry that also clears the results panel
     bot: { LEVELS, CATACOMB_WALLS, WARD_SPOTS, blocked, planDash, retry: () => { setOverlay(null); return retryLevel(); } },
   };

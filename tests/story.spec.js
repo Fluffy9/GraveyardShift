@@ -100,10 +100,9 @@ test.describe('story', () => {
     expect(await page.evaluate(() => !!window.__GS.story.info())).toBe(false);
   });
 
-  test('STORY-08 Overtime opens with its own short scene', async ({ page }) => {
-    await page.evaluate(() => window.__GS.startGame({ mode: 'endless' }));
-    expect(await info(page)).toMatchObject({ id: 'overtime', state: 'story' });
-    await playThrough(page);
+  test('STORY-08 an Overtime run starts at once: the ranked clock has no scene in front of it', async ({ page }) => {
+    await page.evaluate(() => window.__GS.startGame({ mode: 'overtime', challenge: 'chain_reaction' }));
+    expect(await page.evaluate(() => !!window.__GS.story.info())).toBe(false);
     expect(await page.evaluate(() => window.__GS.S.state)).toBe('playing');
   });
 

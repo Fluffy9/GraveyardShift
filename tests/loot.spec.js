@@ -167,7 +167,7 @@ test('LOOT-11 the bag button shows in Night Shift and Overtime, with a count', a
   await page.locator('#bagbtn').click();
   expect(await page.evaluate(() => window.__GS.S.state)).toBe('bag');
   await page.keyboard.press('Escape');
-  await page.evaluate(() => { window.__GS.startGame({ mode: 'endless' }); window.__GS.stepSim(1 / 60, 1); });
+  await page.evaluate(() => { window.__GS.startGame({ mode: 'overtime' }); window.__GS.stepSim(1 / 60, 1); });
   await expect(page.locator('#bagbtn')).toBeVisible();
 });
 

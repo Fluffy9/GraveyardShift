@@ -24,6 +24,7 @@ import './input.js';
 import { installTestHooks } from './debug.js';
 import { openBag } from './inventory.js';
 import { showTitle } from './modeselect.js';
+import './ot/ui.js';
 
 // ---------- main loop ----------
 // Live play: real frame time feeds a fixed-step stepper, so gameplay runs in constant 1/60 s slices regardless of display
@@ -35,7 +36,7 @@ const stepper = createStepper();
 function simStep(dt) {
   clock.tick++;
   if (S.state === 'playing') {
-    if (S.hitStop > 0) { S.hitStop -= dt; dt *= TUNING.hitStop.timeScale; }
+    if (S.hitStop > 0) { S.hitStop -= dt; if (S.mode !== 'overtime') dt *= TUNING.hitStop.timeScale; }   // Overtime is fixed-tick: hit-stop only slows the visuals
     update(dt);
     if (S.state === 'playing') { updateHud(); tickNote(dt); }
     else if (S.state === 'tutorial') updateHud();   // a tip can open on a run's first tick: keep the HUD current under it
@@ -94,6 +95,8 @@ function frameStats() {
   world.enemies.forEach(e => e.spawn = 0);
   showTitle();
   // ?level=bell_tower (or ?level=6, 1-based) jumps straight into that court of Night Shift, skipping the title and opening cinematic
+  // ?ot=<challenge id> starts that Overtime challenge straight away at full length, unranked (internal QA)
+  try { const o = new URLSearchParams(location.search).get('ot'); if (o) startGame({ mode: 'overtime', challenge: o }); } catch (e) { console.error(e); }
   try {
     const q = new URLSearchParams(location.search).get('level') ?? new URLSearchParams(location.search).get('area');
     const i = q ? levelIndex(q) : -1;

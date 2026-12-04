@@ -8,12 +8,14 @@ import { Sfx } from './sfx.js';
 import { LEVEL1 } from './levels/level1.js';
 import { loadBest, loadMode, saveMode, loadTier, saveTier } from './progress.js';
 import { setTier } from './difficulty.js';
+import { openBrief, todayBest } from './ot/ui.js';
+import { leaveOvertime } from './ot/director.js';
 
 // Display order on screen. `mode` is the run mode passed to startGame; locked entries can't be started.
 export const MODES = [
   { id: 'night', mode: 'night', art: 'mode_night' },
   { id: 'quick', mode: null, art: 'mode_quick', locked: true },   // BUILD_SPEC "Quick Shift": not built yet
-  { id: 'endless', mode: 'endless', art: 'mode_overtime' },
+  { id: 'overtime', mode: 'overtime', art: 'mode_overtime' },
 ];
 
 let sel = 0;              // highlighted card index
@@ -23,7 +25,7 @@ let tier = 1;             // chosen difficulty tier 1..5 (Night Shift only; reme
 // ---------------------------------------------------------------- title
 const TITLE_HTML = () => {
   const t = copy.titleScreen;
-  const best = loadBest('endless');
+  const best = 0;
   return `
     <span class="ui-corner_l ms-corner l"></span><span class="ui-corner_r ms-corner r"></span>
     <span class="spr-logo title-logo" role="img" aria-label="${t.ariaLabel}"></span>
@@ -47,7 +49,7 @@ export function showTitle() {
 // ---------------------------------------------------------------- select screen
 function cardHtml(m, i) {
   const c = copy.modeSelect.modes[m.id];
-  const vars = { rounds: LEVEL1.rounds.length, best: loadBest(m.mode || 'endless') || '-' };
+  const vars = { rounds: LEVEL1.rounds.length, best: m.id === 'overtime' ? todayBest() : '-' };
   const lines = c.lines.map(([icon, text]) => `<span class="ms-line"><span class="ui-icon_${icon}"></span>${fmt(text, vars)}</span>`).join('');
   const art = m.locked ? `${m.art}_locked` : m.art;
   return `<button type="button" class="ms-card${m.locked ? ' locked' : ''}" data-i="${i}" role="option" aria-label="${c.name}${m.locked ? ` (${copy.modeSelect.locked})` : ''}">
@@ -119,6 +121,7 @@ export function fit() {
 window.addEventListener('resize', fit);
 
 export function openModeSelect() {
+  leaveOvertime();
   S.state = 'select';
   Sfx.theme(true);
   const remembered = loadMode();
@@ -166,7 +169,8 @@ export function confirm() {
     return false;
   }
   saveMode(m.mode);
-  setTier(m.mode === 'night' ? tier : 3);          // Overtime always plays the untouched numbers
+  if (m.mode === 'overtime') { openBrief(); return true; }          // Overtime opens on today's brief; the run plays the untouched numbers
+  setTier(tier);
   startGame({ mode: m.mode });
   return true;
 }

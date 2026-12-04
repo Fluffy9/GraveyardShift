@@ -10,6 +10,7 @@ import { relicKey } from './campaign.js';
 import { storyKey, advanceStory, skipScene } from './story.js';
 import { cutsceneKey, skipCutscene } from './cutscene.js';
 import { openModeSelect, selectKey } from './modeselect.js';
+import { briefKey } from './ot/ui.js';
 import { resultsKey } from './results.js';
 import { openBag, bagKey } from './inventory.js';
 import { pauseKey } from './menu.js';
@@ -39,6 +40,7 @@ window.addEventListener('keydown', e => {
     if (e.code === 'KeyP' || e.code === 'Escape' || e.code === 'Enter') resume();
     if (e.code === 'KeyR') restartRun();
   } else if (S.state === 'select') selectKey(e.code);
+  else if (S.state === 'brief') briefKey(e.code);
   else if (S.state === 'title') { if (e.code === 'Enter' || e.code === 'Space') openModeSelect(); }
   else if (S.state === 'won' || S.state === 'lost') { if (overlayAge() > 0.6) resultsKey(e.code); }
 });
@@ -82,7 +84,7 @@ function onTouchStart(e) {
   Sfx.unlock();
   if (!document.body.classList.contains('touch')) document.body.classList.add('touch');
   if (e.target.closest && e.target.closest('#pausebtn')) return;
-  if (S.state === 'select' || S.state === 'relic' || S.state === 'bag') return;        // those screens' buttons take real click events
+  if (S.state === 'select' || S.state === 'brief' || S.state === 'relic' || S.state === 'bag') return;        // those screens' buttons take real click events
   if ((S.state === 'won' || S.state === 'lost') && e.target.closest && e.target.closest('[data-res]')) return;  // results buttons too
   e.preventDefault();
   if (S.state === 'tutorial') { dismissTip(); return; }

@@ -17,7 +17,7 @@ const tile = (icon, label, value) => `
   </div>`;
 
 function modeChip() {
-  const name = copy.modeSelect.modes[S.mode === 'night' ? 'night' : 'endless'].name;
+  const name = copy.modeSelect.modes[S.mode === 'night' ? 'night' : 'overtime'].name;
   const extra = S.mode === 'night' && director.level ? ` - ${fmt(copy.rounds.label, { n: director.round + 1, total: roundsTotal() })}` : '';
   return `<span class="kit-tab res-mode">${name}${extra}</span>`;
 }
@@ -43,11 +43,20 @@ export function showResults({ won, flavor, newBest, again, modes }) {
         <button type="button" class="kit-btn" data-res="modes"><span class="kb"><span class="spr-key_esc"></span></span>${ms.change}</button>
       </div>
     </div>`, { interactive: true, cls: 'results' });
+  wire();
+}
+function wire() {
   document.querySelectorAll('[data-res]').forEach((b, i) => {
     b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { sel = i; mark(); } });
     b.addEventListener('click', () => (b.dataset.res === 'again' ? actions.again() : actions.modes()));
   });
   mark(); fitResults();
+}
+// A custom results-style panel (Overtime): two [data-res] buttons, again / modes, with the same keys as the Night Shift results.
+export function showPanel(html, acts) {
+  actions = acts; sel = 0;
+  setOverlay(html, { interactive: true, cls: 'results' });
+  wire();
 }
 // Short screens (e.g. 640x360): drop the flavor line, put both buttons on one row without key icons.
 export function fitResults() {

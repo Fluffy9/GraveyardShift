@@ -10,7 +10,7 @@ const pastTipDebounce = page => page.waitForTimeout(1100);
 
 // ---------- tutorial (Night Shift only; Overtime has none) ----------
 test('tutorial: Overtime starts with no tip freezes', async ({ page }) => {
-  await startRun(page, { tips: true, mode: 'endless' });
+  await startRun(page, { tips: true, mode: 'overtime' });
   await step(page, 1 / 60);
   expect((await snap(page)).state).toBe('playing');
   await expect(page.locator('#note')).not.toHaveClass(/show/);

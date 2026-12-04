@@ -23,8 +23,10 @@ test('E2E-02 boot shows the title; Enter picks a shift and starts; Space crosses
   expect((await snap(page)).state).toBe('select');
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('Enter');
-  expect((await snap(page)).state).toBe('playing');
-  expect(await page.evaluate(() => window.__GS.S.mode)).toBe('endless');
+  expect((await snap(page)).state).toBe('brief');            // Overtime shows today's challenge first; Enter plays it
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__GS.S.state === 'playing');
+  expect(await page.evaluate(() => window.__GS.S.mode)).toBe('overtime');
   await expect(overlay).not.toHaveClass(/show/);
   await quiet(page);                            // skip tutorial freezes + random spawns
   await step(page, 1 / 60);
@@ -96,9 +98,9 @@ test('RESET-01 restart after death resets state, HP, realm, score, combo and ene
     state: 'playing', realm: 0, hp: K.START_HP, score: 0, combo: 0, banished: 0, crossed: false,
     elapsed: 0, dashCd: 0, dashRemaining: 0, invuln: 0, pos: K.START_POS, projectiles: 0,
   });
-  // fresh opening wave only: the three spirit-realm starters, none left over from before
-  expect(s.enemies).toHaveLength(3);
-  expect(s.enemies.every(e => e.realm === 1 && !e.wisp)).toBe(true);
+  // a fresh opening wave from the director (tick 0), none left over from before
+  await step(page, 1 / 60);
+  expect((await snap(page)).enemies.length).toBeGreaterThan(0);
   expect(await page.evaluate(() => window.__GS.enemies.includes(window.__old))).toBe(false);
   await expect(page.locator('#overlay')).not.toHaveClass(/show/);
 });
@@ -109,5 +111,6 @@ test('RESET-01b R mid-run restarts too', async ({ page }) => {
   await addEnemy(page, 3, 3, 0);
   await page.keyboard.press('KeyR');
   expect(await snap(page)).toMatchObject({ state: 'playing', realm: 0, hp: K.START_HP, score: 0, combo: 0 });
-  expect((await snap(page)).enemies).toHaveLength(3);
+  await step(page, 1 / 60);
+  expect((await snap(page)).enemies.length).toBeGreaterThan(0);
 });

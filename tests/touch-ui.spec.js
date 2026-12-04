@@ -92,9 +92,8 @@ test('touch select screen: tap the title, tap a card to highlight it, tap again 
   const card = page.locator('.ms-card').nth(2);
   await card.tap();
   expect(await page.evaluate(() => window.__GS.S.state)).toBe('select');
-  expect(await page.evaluate(() => window.__GS.modeSelect.selected())).toBe('endless');
+  expect(await page.evaluate(() => window.__GS.modeSelect.selected())).toBe('overtime');
   await expect(page.locator('.ms-desc')).toHaveText(/tap again/i);
   await card.tap();
-  expect(await page.evaluate(() => window.__GS.S.state)).toBe('playing');
-  expect(await page.evaluate(() => window.__GS.S.mode)).toBe('endless');
+  expect(await page.evaluate(() => window.__GS.S.state)).toBe('brief');           // Overtime shows today's challenge brief first
 });
