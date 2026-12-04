@@ -125,6 +125,7 @@ function setupClip(page) {
     const G = window.__GS;
     // startGame() opens the overtime narrative card; dismiss it so clips are clean gameplay.
     G.startGame();
+    if (G.overtime) G.overtime.state.on = false;      // Overtime's director would keep spawning; clips want an empty arena
     if (G.story.info()) G.story.skip();
     G.clearEnemies();
     G.skipTips();
