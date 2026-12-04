@@ -123,12 +123,17 @@ async function boot(page, base) {
 function setupClip(page) {
   return page.evaluate(() => {
     const G = window.__GS;
+    // startGame() opens the overtime narrative card; dismiss it so clips are clean gameplay.
     G.startGame();
+    if (G.story.info()) G.story.skip();
     G.clearEnemies();
     G.skipTips();
     G.S.spawnClock = 1e9;
     G.S.hitStop = 0;
-    document.body.classList.remove('menu');
+    G.S.state = 'playing';
+    document.body.classList.remove('menu', 'storying');
+    const story = document.getElementById('story');
+    if (story) { story.classList.remove('show'); story.innerHTML = ''; }
     const overlay = document.getElementById('overlay');
     if (overlay) { overlay.classList.remove('show', 'interactive'); overlay.innerHTML = ''; }
   });
