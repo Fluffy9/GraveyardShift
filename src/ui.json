@@ -105,6 +105,7 @@
     "tapCross": "<kbd>DOUBLE TAP</kbd>",
     "chain": "CHAIN x{n}",
     "pauseAria": "Pause",
+    "mutedAria": "Sound is off. Press M or select to turn it on.",
     "pauseLabel": "PAUSE",
     "continueKey": "PRESS ANY KEY",
     "continueTap": "<kbd>TAP</kbd>",

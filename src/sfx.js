@@ -19,6 +19,7 @@ function saveSettings() {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ sfx: sfxVol, music: musicVol, muted }));
   } catch (e) {}
 }
+const muteListeners = [];
 const clamp01 = v => Math.max(0, Math.min(1, v));
 
 loadSettings();
@@ -371,7 +372,10 @@ export const Sfx = {
     muted = !muted;
     applyVolumes();
     saveSettings();
+    muteListeners.forEach(f => f(muted));
   },
+  isMuted() { return muted; },
+  onMute(f) { muteListeners.push(f); f(muted); },     // called now and on every change (the on-screen "sound is off" icon)
   score(id) { useScore(id); },                  // which mode's run score music() plays (call before music(true))
   warmScore(id) { warmScore(id); },             // begin downloading another mode's score while the player is on a menu
   music(on) {
@@ -409,7 +413,7 @@ export const Sfx = {
     fadeLoops(realm);
   },
   // test/debug hook
-  audioState() { return { g: ctx ? [musicGain.gain.value, gameG.gain.value, titleG.gain.value] : null, buses: ctx ? { game: gameG.gain.value, title: titleG.gain.value, scene: sceneG.gain.value, boss: bossG.gain.value } : null, els: { scene: trk.scene ? !trk.scene.el.paused : false, boss: trk.boss ? !trk.boss.el.paused : false }, title: titleEl ? !titleEl.paused : false, loops: loopsUsable(), failed: loopsFailed, realm: loopRealm, score: scoreId, swapReady: !!swapBuf, playing: !!loops && !loops.clean.el.paused, t: loops ? [loops.clean.el.currentTime, loops.spirit.el.currentTime] : null, gain: loops ? [loops.clean.g.gain.value, loops.spirit.g.gain.value] : null }; },
+  audioState() { return { ctx: ctx ? [ctx.state, +ctx.currentTime.toFixed(2)] : null, g: ctx ? [musicGain.gain.value, gameG.gain.value, titleG.gain.value] : null, buses: ctx ? { game: gameG.gain.value, title: titleG.gain.value, scene: sceneG.gain.value, boss: bossG.gain.value } : null, els: { scene: trk.scene ? !trk.scene.el.paused : false, boss: trk.boss ? !trk.boss.el.paused : false }, title: titleEl ? !titleEl.paused : false, loops: loopsUsable(), failed: loopsFailed, realm: loopRealm, score: scoreId, swapReady: !!swapBuf, playing: !!loops && !loops.clean.el.paused, t: loops ? [loops.clean.el.currentTime, loops.spirit.el.currentTime] : null, gain: loops ? [loops.clean.g.gain.value, loops.spirit.g.gain.value] : null }; },
   banish(combo) {
     const base = 523.25;
     tone(note(base, combo - 1), 0.25, { type: 'square', vol: 0.09 });

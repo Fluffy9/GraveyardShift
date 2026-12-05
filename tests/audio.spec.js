@@ -89,3 +89,18 @@ test('AUDIO-06 the Overtime loops are the same length (they crossfade at the sam
   expect(d[0]).toBeGreaterThan(30);
   expect(Math.abs(d[0] - d[1])).toBeLessThan(0.05);
 });
+
+test('AUDIO-07 a muted game shows the sound-off icon; M and the icon toggle it; it is remembered', async ({ page }) => {
+  await boot(page);
+  const badge = page.locator('#mutebadge');
+  await expect(badge).toBeHidden();
+  await page.keyboard.press('KeyM');
+  await expect(badge).toBeVisible();
+  await badge.click();                                      // the icon turns sound back on
+  await expect(badge).toBeHidden();
+  expect(await page.evaluate(() => window.__GS.sfx.getVolumes().muted)).toBe(false);
+  await page.keyboard.press('KeyM');
+  await page.reload();
+  await page.waitForFunction(() => document.body.classList.contains('ready') && window.__GS);
+  await expect(page.locator('#mutebadge')).toBeVisible();   // saved setting: it comes back muted, and the icon says so
+});

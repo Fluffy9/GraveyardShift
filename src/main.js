@@ -85,6 +85,8 @@ function frameStats() {
 (async () => {
   applyShellCopy();
   await Promise.all([loadAll(), Sfx.preloadMusic()]);
+  { const mb = document.getElementById('mutebadge');
+    if (mb) { mb.addEventListener('pointerdown', e => e.stopPropagation()); mb.addEventListener('click', () => { Sfx.unlock(); Sfx.toggleMute(); }); Sfx.onMute(m => mb.classList.toggle('on', m)); } }
   setTier(loadTier());                  // the remembered difficulty (Dusk for a new player)
   try { const q = new URLSearchParams(location.search).get('tier'); if (q) { setTier(q); saveTier(+q); } } catch (e) {}   // ?tier=1..5 (default 3 = live numbers)
   buildLevel(); buildPlayer(); buildSets();

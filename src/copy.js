@@ -51,5 +51,7 @@ export function applyShellCopy() {
     const label = pause.querySelector('.pause-label');
     if (label) label.textContent = copy.hud.pauseLabel || copy.hud.pauseAria;
   }
+  const mb = document.getElementById('mutebadge');
+  if (mb) { mb.setAttribute('aria-label', copy.hud.mutedAria); mb.title = copy.hud.mutedAria; }
   document.title = `${copy.title} - Demo`;
 }

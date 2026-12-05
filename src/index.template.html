@@ -168,6 +168,11 @@
     text-shadow: var(--hs) var(--hs) 0 #120e1a;
   }
   #pausebtn .pause-label { line-height: 1; }
+  /* Shown only while sound is muted (the setting is saved, so it can carry over unnoticed). */
+  #mutebadge { position: fixed; right: calc(var(--f) * 2); bottom: calc(var(--f) * 2); z-index: 60; display: none; width: calc(var(--f) * 4); height: calc(var(--f) * 4); padding: 0; cursor: pointer;
+    background: rgba(18,14,26,.72); border: var(--hs) solid rgba(247,219,176,.55); color: var(--ink); -webkit-tap-highlight-color: transparent; }
+  #mutebadge.on { display: block; }
+  #mutebadge svg { width: 100%; height: 100%; display: block; shape-rendering: crispEdges; }
   /* The bag (Night Shift only; filled in by updateHud) sits under the clock on every device. */
   #bagbtn { display: none; margin-top: var(--hs); padding: calc(var(--hs) * 2) var(--f); pointer-events: auto; cursor: pointer; font: inherit; text-transform: uppercase;
     color: var(--ink); background: none; border: 0; -webkit-tap-highlight-color: transparent; text-shadow: var(--hs) var(--hs) 0 #120e1a; }
@@ -512,5 +517,6 @@
 <div id="stick"></div>
 <div id="tapfx"></div>
 <script>/*__BUNDLE__*/</script>
+<button id="mutebadge" type="button" aria-label="Sound is off"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 6h3l4-3v10l-4-3H2z"/><path d="M11 6l1-1 2 2 2-2 1 1-2 2 2 2-1 1-2-2-2 2-1-1 2-2z" transform="translate(-1 0) scale(.9)"/></svg></button>
 </body>
 </html>
