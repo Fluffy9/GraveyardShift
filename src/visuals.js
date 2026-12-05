@@ -69,8 +69,13 @@ function updateVisuals(dt, t) {
 
   updateLootVisuals(dt, t);
   // world.enemies
+  // Crowd level of detail: every ghost costs about a dozen draw calls (body, outline hull, ring, shadow), so a big crowd thins the extras.
+  // Ghosts in the other realm are faint anyway: they lose their outline and shadow first, then (very large crowds) everyone's outline.
+  const crowd = world.enemies.length, thin = crowd > 14, thinAll = crowd > 30;
   for (const e of world.enemies) {
     const active = e.realm === S.realm;
+    const hull = !(thinAll ? !e.targeted : thin && !active && !e.targeted);
+    if (e.hullOn !== hull) { e.hullOn = hull; for (const h of e.hulls) h.visible = hull; if (e.shadow) e.shadow.visible = hull || active; }
     const sp = e.spawn > 0 ? 1 - e.spawn / 0.8 : 1;
     e.node.position.set(e.pos.x, 0, e.pos.y);
     if (e.rig) {

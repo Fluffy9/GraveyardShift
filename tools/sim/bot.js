@@ -307,7 +307,7 @@
     const DT = 1 / 60;
     const step = opts.manual ? (dt) => G.stepManual(dt, 1) : (dt) => G.stepSim(dt, 1);
     const clip = !!opts.clip;
-    let lastIdx = -1, ticks = 0, deathsHere = 0, done = false;
+    let lastIdx = -1, ticks = 0, deathsHere = 0, done = false; const pk = [0, 0, 0];   // Overtime: most enemies alive at once, per round
     const maxTicks = Math.min(timeBudget, opts.maxSeconds || 1e9) * 60;
 
     function boot() {
@@ -323,6 +323,7 @@
     // One 1/60 s beat. Returns false when the run should stop (play mode).
     function tick() {
       if (done) return false;
+      if (opts.ot) { const o = G.overtime.state; if (o.phase === 'round') pk[o.round] = Math.max(pk[o.round] || 0, G.enemies.length); }
       const idx = G.campaign.index;
       if (idx !== lastIdx) { lastIdx = idx; const L = getLv(idx); if (L.attempts === 1 && L.time === 0) L.entryHp = S.hp; deathsHere = 0; }
       const L = rec.levels[idx];
@@ -367,7 +368,7 @@
     }
     function finish() {
       rec.playtime = ticks * DT;
-      if (opts.ot) { const r = G.overtime.state.result; rec.ot = r && { id: r.id, done: r.done, tuple: r.tuple, reason: r.reason, ticks: r.ticks, rounds: r.rounds.map(x => ({ r: x.round, hp: x.hp, kills: x.kills, score: x.score })), hash: r.hash }; }
+      if (opts.ot) { const r = G.overtime.state.result; rec.ot = r && { id: r.id, done: r.done, tuple: r.tuple, reason: r.reason, ticks: r.ticks, rounds: r.rounds.map(x => ({ r: x.round, hp: x.hp, kills: x.kills, score: x.score })), hash: r.hash, peak: pk }; }
       rec.reached = rec.levels.filter(Boolean).length;
       rec.cleared = rec.levels.filter(l => l && l.cleared).length;
       S.botInput = null; offs.forEach(f => f());

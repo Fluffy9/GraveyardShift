@@ -48,10 +48,12 @@ function spawnEnemy(opts = {}) {
   node.add(body);
   const outline = addOutline(body);
   const ring = makeRealmRing(realm); node.add(ring);
-  if (!rig) { const sh = blob(1.4); node.add(sh); }
+  let shadow = null;
+  if (!rig) { shadow = blob(1.4); node.add(shadow); }
   scene.add(node);
   const mats = []; body.traverse(o => { if (o.isMesh && !o.userData.outline && o.material.emissive) mats.push({ m: o.material, base: o.material.color.clone(), em: o.material.emissive.clone() }); });
-  const e = { id: nextId++, node, body, outline, ring, mats, pos, realm, wisp: isWisp, shoot: 1.2 + rng() * 1.1, bob: fx() * 6.28,
+  const hulls = []; body.traverse(o => { if (o.userData.outline) hulls.push(o); });
+  const e = { id: nextId++, node, body, outline, ring, mats, shadow, hulls, pos, realm, wisp: isWisp, shoot: 1.2 + rng() * 1.1, bob: fx() * 6.28,
     spawn: TUNING.enemy.spawnWindup, dead: false, targeted: false, vis: -1, charge: 0,
     kind, rig, shield: kind === 'choir' ? TUNING.spirits.choir.shield : 0, pulse: null, zig: kind === 'moth' ? rng() * 6.28 : 0 };
   if (kind === 'bell') e.shoot = 1.5 + rng() * 1.2;
