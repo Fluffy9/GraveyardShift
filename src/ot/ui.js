@@ -10,7 +10,8 @@ import { startGame } from '../game.js';
 import { openModeSelect } from '../modeselect.js';
 import { ot, hooks, leaveOvertime } from './director.js';
 import { CHALLENGE_IDS, ROUNDS, buildDefinition, dailyFor, dailySeed, utcDate } from './config.js';
-import { service, boardKey } from './service.js';
+import { boardKey } from './service.js';
+import { activeService as service } from './platform.js';
 import { primaryText, tupleFor, rankRows } from './score.js';
 
 const C = () => copy.ot;
@@ -100,11 +101,11 @@ hooks.toast = (kind, n) => {
 export async function openBoard() {
   mode = 'board';
   const def = defFor(idx, false), B = C().board, page = await service.getLeaderboard(def, 0, 8);
-  const rows = page.rows.map(r => `<div class="kit-tile ot-row"><b>${r.rank}</b><span class="res-label">${B.you}</span><span class="res-value">${primaryText(def.scorePolicy, r.result)}</span><span class="tiny">${r.result.done ? B.completed : B.failed}</span></div>`).join('');
+  const rows = page.rows.map(r => `<div class="kit-tile ot-row"><b>${r.rank}</b><span class="res-label">${r.userName || B.you}</span><span class="res-value">${primaryText(def.scorePolicy, r.result)}</span><span class="tiny">${r.result.done ? B.completed : B.failed}</span></div>`).join('');
   setOverlay(`
     <div class="kit-panel res-panel compact ot-board" role="dialog" aria-label="${B.title}">
       <div class="kit-head"><span class="kit-divider"></span><h2>${B.title}</h2><span class="kit-divider"></span></div>
-      <p class="tiny ot-note">${names(def.id).name} | ${C().results.unverified}</p>
+      <p class="tiny ot-note">${names(def.id).name} | ${C().results.boardNote}</p>
       <div class="ot-rows">${rows || `<p class="res-flavor">${B.empty}</p>`}</div>
       <div class="res-actions"><button type="button" class="kit-btn" data-ot="close"><span class="kb"><span class="spr-key_esc"></span></span>${C().back}</button></div>
     </div>`, { interactive: true, cls: 'results' });
@@ -135,11 +136,11 @@ hooks.results = r => {
   if (ranked && ot.runId) {
     service.submitRun(ot.runId, ot.log, r).then(out => {
       const p = root()?.querySelector('.ot-status'), q = root()?.querySelector('.ot-rank .res-value');
-      if (p) p.textContent = R.unverified;
+      if (p) p.textContent = out.status === 'quarantined' ? R.held : R.recorded;
       if (q) q.textContent = out.rank ? `#${out.rank}` : '-';
       if (out.newBest && root()?.querySelector('.res-panel')) root().querySelector('.ot-rank .res-label').textContent = R.newBest.slice(0, 12);
       ot.submit = out;
-    }).catch(e => { const p = root()?.querySelector('.ot-status'); if (p) p.textContent = e.code === 'RUN_EXPIRED' ? 'EXPIRED' : 'RETRY LATER'; });
+    }).catch(e => { const p = root()?.querySelector('.ot-status'); if (p) p.textContent = e.code === 'RUN_EXPIRED' ? R.tooLate : R.saveFailed; });
   }
 };
 const tupleKeys = pol => ({ chain: ['score', 'bestChain', 'kills'], outrun: ['score', 'kills', 'hp'], foot: ['score', 'kills', 'hp'], hunt: ['kills', 'score', 'hp'], budget: ['kills', 'unusedDashes', 'score'], wards: ['wardMilli', 'score'], stakes: ['weighted', 'banked', 'hp'], delivery: ['banked', 'hp', 'score'] })[pol];

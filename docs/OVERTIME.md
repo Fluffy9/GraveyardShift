@@ -14,8 +14,8 @@ Replaces the old endless Overtime. Night Shift and Quick Shift are unchanged.
 implementation verifies nothing (`verification: 'local'`). A server must replay the log through the same definition and compare tuple and hash.
 
 ## Not done
-- The Devvit / Reddit adapter (spec section 09) and the RD-01..15 tests: not built, nothing verified against Reddit.
-- A server that replays runs; the local board is per browser and unverified.
+- Reddit adapter: written in `reddit/` (see `reddit/README.md`) and tested against mocks (RD-02..11, RD-14 in `tests/reddit.spec.js`). It has never run on Devvit or Reddit; RD-01, RD-12, RD-13 and RD-15 are untested.
+- Server replay (post-MVP). Reddit results are plausibility-checked from submitted events, never labelled verified, and are not cheat-proof; see `reddit/README.md`. The local board is per browser and unverified.
 - Enemy portal routing in the Overtime stages.
 - `LAUNCH_DATE` (2026-12-07) is a placeholder until the real launch date is chosen.
 

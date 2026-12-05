@@ -25,7 +25,7 @@ export const ot = {
   on: false, phase: 'idle',                // idle | loading | round | break | done
   def: null, round: 0, t: 0, active: 0,    // t = ticks in this phase, active = round ticks played in the whole run
   n: 0, wave: 0, nextWave: 0, pursuit: 1, dashesLeft: 0, unused: 0, banked: 0, weighted: 0,
-  shrine: 0, shrineT: 0, rounds: [], result: null, hash: 0, log: [], lastIn: [NaN, NaN], rng: null, replay: false, runId: null, ranked: false, gen: 0,
+  shrine: 0, shrineT: 0, rounds: [], result: null, hash: 0, log: [], events: [], lastIn: [NaN, NaN], rng: null, replay: false, runId: null, ranked: false, gen: 0,
 };
 // UI / engine callbacks installed by game.js and ot/ui.js (this file imports neither)
 export const hooks = { finish: () => {}, toast: () => {}, popup: () => {}, results: () => {}, restart: null };
@@ -71,7 +71,7 @@ export function beginOvertime(def) {
   const total = Object.values(def.loadout).reduce((a, b) => a + b, 0) * ROUNDS;
   T.items.cap = Math.max(T.items.cap, total);              // the bag holds every unused item of every round
   Object.assign(ot, { on: true, def, phase: 'loading', round: 0, t: 0, n: 0, active: 0, wave: 0, nextWave: 0, pursuit: 1, unused: 0, banked: 0, weighted: 0,
-    shrine: 0, shrineT: 0, rounds: [], result: null, hash: 0x811c9dc5, log: [], lastIn: [NaN, NaN], rng: createRng((def.seed ^ 0x0e71ed) >>> 0), dashesLeft: 0 });
+    shrine: 0, shrineT: 0, rounds: [], result: null, hash: 0x811c9dc5, log: [], events: [], lastIn: [NaN, NaN], rng: createRng((def.seed ^ 0x0e71ed) >>> 0), dashesLeft: 0 });
   ot.runId = ot.runId ?? null;
   bindHash();
   const lv = stageLevel();
@@ -191,14 +191,24 @@ export function activeShrine() {
 }
 export const shrineCountdown = () => (ot.def?.objective.shrine === 'rotate' ? Math.max(0, ot.def.objective.every - ot.shrineT * DT) : null);
 // every kill drops one soul where the ghost fell (called by game.banish)
+// Gameplay events for the server (reddit/core/events.js recomputes the score tuple from these plus the input log):
+//   ['k', tick, combo]  a banish, with the combo after it      ['h', tick]  a hit that cost a heart
+//   ['b', tick, n]      n souls banked                          ['w', tick, milli]  total pillar health (x1000) at a round end and at the end of the run
+// tick is the run tick (ot.n: rounds and breaks together), the same axis as the input log.
+const wardMilliNow = () => campaign.wards.reduce((a, w) => a + Math.max(0, Math.round(w.hp * 1000)), 0);
+const note = (...a) => { if (ot.on) ot.events.push(a); };
 export function onBanish(e) {
-  if (!ot.on || kind() !== 'souls' || S.hp <= 0) return;
+  if (!ot.on) return;
+  note('k', ot.n, S.combo);
+  if (kind() !== 'souls' || S.hp <= 0) return;
   campaign.souls.orbs.push({ x: e.pos.x, z: e.pos.y, node: orbMesh(e.pos.x, e.pos.y), id: e.id });
 }
 // a hit throws every carried soul into a ring round the player and locks pickup for a moment (banked souls are safe)
 export function onDamaged() {
   const s = campaign.souls;
-  if (!ot.on || kind() !== 'souls' || s.carried <= 0) return;
+  if (!ot.on) return;
+  note('h', ot.n);
+  if (kind() !== 'souls' || s.carried <= 0) return;
   const n = s.carried; s.carried = 0; s.lock = SOUL.scatterLock;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
@@ -215,6 +225,7 @@ function tickSouls() {
   if (s.carried > 0 && Math.hypot(S.pos.x - sh[0], S.pos.y - sh[1]) <= SOUL.bank) {
     const n = s.carried; s.carried = 0; s.banked += n; ot.banked += n;
     if (ot.def.objective.shrine === 'center') ot.weighted += depositQuarters(n);
+    note('b', ot.n, n);
     emitEvent('ot_banked', { n, x: sh[0], z: sh[1] });
   }
   ot.pursuit = 1 + SOUL.pursuitPer * Math.min(s.carried, SOUL.pursuitCap);
@@ -255,6 +266,7 @@ export function post() {
 function endRound() {
   if (kind() === 'budget') ot.unused += ot.dashesLeft;
   ot.rounds.push({ round: ot.round + 1, ...statsNow(), dashesLeft: ot.dashesLeft });
+  if (kind() === 'wards') note('w', ot.n, wardMilliNow());
   emitEvent('ot_round_ended', { round: ot.round + 1, n: ot.round + 1 });
   [...world.enemies].forEach(removeEnemy);              // cleared at timeout: no kill credit, survival is the gate
   for (const p of world.projectiles) scene.remove(p.node);
@@ -274,8 +286,9 @@ export function end(won, reason) {
   if (ot.phase === 'done') return;
   ot.phase = 'done';
   const st = statsNow();
+  if (kind() === 'wards') note('w', ot.n, wardMilliNow());
   if (!won && ot.rounds.length < ot.round + 1) ot.rounds.push({ round: ot.round + 1, ...st, dashesLeft: ot.dashesLeft, partial: true });
-  ot.result = { ...makeResult(ot.def.scorePolicy, won, ot.active, st), reason, stats: st, rounds: ot.rounds.map(r => ({ ...r })), hash: ot.hash >>> 0, id: ot.def.id, version: ot.def.version, defHash: ot.def.hash, seed: ot.def.seed, practice: ot.def.practice };
+  ot.result = { ...makeResult(ot.def.scorePolicy, won, ot.active, st), reason, stats: st, rounds: ot.rounds.map(r => ({ ...r })), hash: ot.hash >>> 0, events: ot.events, endTick: ot.n, id: ot.def.id, version: ot.def.version, defHash: ot.def.hash, seed: ot.def.seed, practice: ot.def.practice };
   emitEvent('ot_run_ended', { won, reason, n: ot.active });
   hooks.finish(won, reason);
 }

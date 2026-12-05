@@ -96,8 +96,10 @@ test('RESET-01 restart after death resets state, HP, realm, score, combo and ene
   const s = await snap(page);
   expect(s).toMatchObject({
     state: 'playing', realm: 0, hp: K.START_HP, score: 0, combo: 0, banished: 0, crossed: false,
-    elapsed: 0, dashCd: 0, dashRemaining: 0, invuln: 0, pos: K.START_POS, projectiles: 0,
+    elapsed: 0, dashCd: 0, dashRemaining: 0, invuln: 0, projectiles: 0,
   });
+  // back at the start; today's stage may nudge it off an obstacle, so allow a tile (the stage depends on the UTC date)
+  expect(Math.hypot(s.pos[0] - K.START_POS[0], s.pos[1] - K.START_POS[1])).toBeLessThanOrEqual(1.5);
   // a fresh opening wave from the director (tick 0), none left over from before
   await step(page, 1 / 60);
   expect((await snap(page)).enemies.length).toBeGreaterThan(0);

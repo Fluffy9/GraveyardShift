@@ -1,0 +1,6 @@
+{
+  "name": "graveyard-shift-reddit",
+  "private": true,
+  "type": "module",
+  "dependencies": { "@devvit/web": "0.15.6" }
+}
