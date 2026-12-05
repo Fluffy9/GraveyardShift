@@ -31,7 +31,7 @@ fs.writeFileSync("dist/index.html", t.replace("/*__HUDCSS__*/", () => fs.readFil
 mkdir -p dist/cutscenes
 cp -f cutscenes/*.gsv cutscenes/*.webp dist/cutscenes/ 2>/dev/null || true
 mkdir -p dist/audio
-cp -f audio/melodic_clean_loop.ogg audio/melodic_spirit_reverb_loop.ogg audio/sfx_world_switch.ogg audio/title_minimal_melody_loop.ogg audio/boss_theme_loop.ogg audio/story_chiptune.ogg dist/audio/
+cp -f audio/melodic_clean_loop.ogg audio/melodic_spirit_reverb_loop.ogg audio/sfx_world_switch.ogg audio/title_minimal_melody_loop.ogg audio/boss_theme_loop.ogg audio/story_chiptune.ogg audio/overtime_clean_loop.ogg audio/overtime_spirit_reverb_loop.ogg dist/audio/
 # How-to menu GIFs (Playwright + ffmpeg). Skip with SKIP_CLIPS=1 for fast test rebuilds.
 mkdir -p dist/clips
 copy_existing_clips() {

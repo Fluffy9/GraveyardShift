@@ -30,7 +30,7 @@ export function openBrief(i = null) {
   idx = i ?? CHALLENGE_IDS.indexOf(todayId);
   mode = 'brief';
   S.state = 'brief';
-  Sfx.theme(true);
+  Sfx.theme(true); Sfx.warmScore('overtime');
   renderBrief();
 }
 function renderBrief() {
@@ -48,7 +48,7 @@ function renderBrief() {
       <div class="res-actions">
         ${isToday ? `<button type="button" class="kit-btn" data-ot="play"><span class="kb"><span class="spr-key_enter"></span></span>${C().play}</button>` : ''}
         <button type="button" class="kit-btn${isToday ? ' ghost' : ''}" data-ot="${isToday ? 'practice' : 'play'}">${C().practice}</button>
-        <button type="button" class="kit-btn ghost" data-ot="board">${C().board}</button>
+        <button type="button" class="kit-btn ghost" data-ot="board">${C().board.title}</button>
         <button type="button" class="kit-btn ghost" data-ot="prev" aria-label="Previous"><span class="ui-arrow_l"></span></button>
         <button type="button" class="kit-btn ghost" data-ot="next" aria-label="Next"><span class="ui-arrow_r"></span></button>
         <button type="button" class="kit-btn ghost" data-ot="back"><span class="kb"><span class="spr-key_esc"></span></span>${C().back}</button>

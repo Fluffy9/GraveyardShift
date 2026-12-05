@@ -2,7 +2,7 @@
 const { test, expect, boot, step, startRun } = require('./boot.js');
 
 test('AUDIO-01 the score files are served', async ({ page, request }) => {
-  for (const f of ['melodic_clean_loop', 'melodic_spirit_reverb_loop', 'sfx_world_switch']) {
+  for (const f of ['melodic_clean_loop', 'melodic_spirit_reverb_loop', 'sfx_world_switch', 'overtime_clean_loop', 'overtime_spirit_reverb_loop']) {
     const r = await request.get(`/audio/${f}.ogg`);
     expect(r.status(), f).toBe(200);
     expect((await r.body()).length, f).toBeGreaterThan(10_000);
@@ -59,4 +59,33 @@ test('AUDIO-05 the run score starts at once from the mode select (files already 
   const st = await page.evaluate(() => window.__GS.sfx.audioState());
   expect(st.playing).toBe(true);
   expect(st.t[0]).toBeGreaterThan(0);                                // already advancing 150 ms after the confirm
+});
+
+test('AUDIO-05 Overtime plays its own score; Night Shift keeps the original; a pair stays in sync', async ({ page }) => {
+  await boot(page);
+  const score = () => page.evaluate(() => window.__GS.sfx.audioState().score);
+  expect(await score()).toBe('night');
+  await page.evaluate(() => { const G = window.__GS; G.startGame({ mode: 'overtime', challenge: 'chain_reaction', practice: true }); });
+  expect(await score()).toBe('overtime');
+  let st = await page.evaluate(() => window.__GS.sfx.audioState());
+  expect(st.loops).toBe(true);
+  expect(st.realm).toBe(0);
+  await page.evaluate(() => window.__GS.cross());                      // the same realm crossfade works on this pair
+  expect((await page.evaluate(() => window.__GS.sfx.audioState())).realm).toBe(1);
+  await startRun(page, { mode: 'night' });                              // back to a Night Shift run: the original score returns
+  expect(await score()).toBe('night');
+  expect((await page.evaluate(() => window.__GS.sfx.audioState())).loops).toBe(true);
+  await page.evaluate(() => { const G = window.__GS; G.startGame({ mode: 'overtime', challenge: 'chain_reaction', practice: true }); });
+  expect(await score()).toBe('overtime');                               // and again: the kept pair is reused
+});
+
+test('AUDIO-06 the Overtime loops are the same length (they crossfade at the same position)', async ({ page }) => {
+  await boot(page);
+  const d = await page.evaluate(async () => {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const dur = async src => (await ctx.decodeAudioData(await (await fetch(src)).arrayBuffer())).duration;
+    return [await dur('audio/overtime_clean_loop.ogg'), await dur('audio/overtime_spirit_reverb_loop.ogg')];
+  });
+  expect(d[0]).toBeGreaterThan(30);
+  expect(Math.abs(d[0] - d[1])).toBeLessThan(0.05);
 });

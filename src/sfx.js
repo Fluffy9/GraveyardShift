@@ -83,7 +83,13 @@ function noise(dur, { vol = 0.2, f0 = 800, f1 = 3000, q = 1.5, delay = 0, dest }
 // Two loops of identical length and tempo (living = clean, spirit = same music through heavy reverb) play
 // together; only one is audible. Crossing realms crossfades (equal power) to the other at the SAME position.
 // The short "world switch" whoosh starts SWAP_LEAD before the fade so its peak lands on the switch.
-const AUDIO = { clean: 'audio/melodic_clean_loop.ogg', spirit: 'audio/melodic_spirit_reverb_loop.ogg', swap: 'audio/sfx_world_switch.ogg' };
+const AUDIO = { swap: 'audio/sfx_world_switch.ogg' };
+// One clean/spirit pair per mode. Overtime has its own score; Night Shift keeps the original. Pairs are built on demand and kept, so
+// switching back never rewires an element (a media element can only feed one source node).
+const SCORES = {
+  night: { clean: 'audio/melodic_clean_loop.ogg', spirit: 'audio/melodic_spirit_reverb_loop.ogg' },
+  overtime: { clean: 'audio/overtime_clean_loop.ogg', spirit: 'audio/overtime_spirit_reverb_loop.ogg' },
+};
 // Title / mode-select theme: a single looping track (minimal melody), separate from the in-run score.
 const TITLE_SRC = 'audio/title_minimal_melody_loop.ogg';
 let titleEl = null, titleTimer = null, titleHold = false;   // titleHold: keep the title theme up until the run score is ready
@@ -133,18 +139,37 @@ function stopTrack(name) {
 }
 const SWAP_LEAD = 0.27, XFADE = 0.25, MAX_DRIFT = 0.03;
 let loops = null, loopsFailed = false, loopRealm = 0, swapBuf = null, pauseTimer = null;
-let loopEls = null;
+let loopEls = null, scoreId = 'night';
+const scoreSaved = {};     // id -> { loopEls, loops, failed } for every score that is not the active one
 const loopsUsable = () => !!loops && !loopsFailed;
+function buildEls(id) {
+  const els = {};
+  for (const k of ['clean', 'spirit']) {
+    const el = bareLoop(SCORES[id][k]);
+    el.addEventListener('error', () => { if (scoreId === id) { loopsFailed = true; if (musicOn && !musicTimer) musicTimer = setInterval(musicTick, 230); } else if (scoreSaved[id]) scoreSaved[id].failed = true; });
+    els[k] = el;
+  }
+  return els;
+}
 function warmLoops() {
   if (loopEls) return;
-  try {
-    loopEls = {};
-    for (const k of ['clean', 'spirit']) {
-      const el = bareLoop(AUDIO[k]);
-      el.addEventListener('error', () => { loopsFailed = true; if (musicOn && !musicTimer) musicTimer = setInterval(musicTick, 230); });
-      loopEls[k] = el;
-    }
-  } catch (e) { loopEls = null; loopsFailed = true; }
+  try { loopEls = buildEls(scoreId); } catch (e) { loopEls = null; loopsFailed = true; }
+}
+// Start fetching another mode's score without switching to it.
+function warmScore(id) {
+  if (!SCORES[id] || id === scoreId) { if (id === scoreId) warmLoops(); return; }
+  if (scoreSaved[id]?.loopEls) return;
+  try { scoreSaved[id] = { loopEls: buildEls(id), loops: null, failed: false }; } catch (e) { scoreSaved[id] = { loopEls: null, loops: null, failed: true }; }
+}
+// Make `id` the score that music() plays. The outgoing pair is paused at once (it is not audible: a run is starting).
+function useScore(id) {
+  if (!SCORES[id] || id === scoreId) return;
+  clearTimeout(pauseTimer); pauseTimer = null;
+  if (loops) for (const k in loops) { try { loops[k].el.pause(); } catch (e) {} }
+  scoreSaved[scoreId] = { loopEls, loops, failed: loopsFailed };
+  const next = scoreSaved[id] || { loopEls: null, loops: null, failed: false };
+  delete scoreSaved[id];
+  scoreId = id; loopEls = next.loopEls; loops = next.loops; loopsFailed = next.failed; loopRealm = 0;
 }
 // Enough buffered to play the file through. Resolves on error or after the cap so LOADING cannot stick.
 function whenBuffered(el, ms = 20000) {
@@ -347,6 +372,8 @@ export const Sfx = {
     applyVolumes();
     saveSettings();
   },
+  score(id) { useScore(id); },                  // which mode's run score music() plays (call before music(true))
+  warmScore(id) { warmScore(id); },             // begin downloading another mode's score while the player is on a menu
   music(on) {
     if (!ensure()) return;
     musicOn = on; bossOn = false; sceneOn = false; stopTrack('boss'); stopTrack('scene');
@@ -382,7 +409,7 @@ export const Sfx = {
     fadeLoops(realm);
   },
   // test/debug hook
-  audioState() { return { g: ctx ? [musicGain.gain.value, gameG.gain.value, titleG.gain.value] : null, buses: ctx ? { game: gameG.gain.value, title: titleG.gain.value, scene: sceneG.gain.value, boss: bossG.gain.value } : null, els: { scene: trk.scene ? !trk.scene.el.paused : false, boss: trk.boss ? !trk.boss.el.paused : false }, title: titleEl ? !titleEl.paused : false, loops: loopsUsable(), failed: loopsFailed, realm: loopRealm, swapReady: !!swapBuf, playing: !!loops && !loops.clean.el.paused, t: loops ? [loops.clean.el.currentTime, loops.spirit.el.currentTime] : null, gain: loops ? [loops.clean.g.gain.value, loops.spirit.g.gain.value] : null }; },
+  audioState() { return { g: ctx ? [musicGain.gain.value, gameG.gain.value, titleG.gain.value] : null, buses: ctx ? { game: gameG.gain.value, title: titleG.gain.value, scene: sceneG.gain.value, boss: bossG.gain.value } : null, els: { scene: trk.scene ? !trk.scene.el.paused : false, boss: trk.boss ? !trk.boss.el.paused : false }, title: titleEl ? !titleEl.paused : false, loops: loopsUsable(), failed: loopsFailed, realm: loopRealm, score: scoreId, swapReady: !!swapBuf, playing: !!loops && !loops.clean.el.paused, t: loops ? [loops.clean.el.currentTime, loops.spirit.el.currentTime] : null, gain: loops ? [loops.clean.g.gain.value, loops.spirit.g.gain.value] : null }; },
   banish(combo) {
     const base = 523.25;
     tone(note(base, combo - 1), 0.25, { type: 'square', vol: 0.09 });

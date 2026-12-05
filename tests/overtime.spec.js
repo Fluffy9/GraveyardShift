@@ -242,3 +242,20 @@ test('OT-19 the local service ranks a submitted run, keeps the personal best and
   });
   expect(r).toEqual({ hasRank: true, ok: true });
 });
+
+test('OT-UI: no brief screen renders an object where text belongs', async ({ page }) => {
+  await page.keyboard.press('Enter');
+  await page.evaluate(() => window.__GS.modeSelect.select?.('overtime'));
+  await page.evaluate(() => window.__GS.overtime.ui?.openBrief?.() ?? null);
+  if (await page.evaluate(() => window.__GS.S.state) !== 'brief') {
+    await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
+    await page.locator('.ms-card.sel').click();
+  }
+  await page.waitForFunction(() => window.__GS.S.state === 'brief');
+  const n = await page.evaluate(() => window.__GS.overtime.config.CHALLENGE_IDS.length);
+  for (let i = 0; i < n; i++) {
+    const text = await page.evaluate(() => document.getElementById('overlay').innerText);
+    expect(text, `brief ${i}`).not.toMatch(/\[object/i);
+    await page.keyboard.press('ArrowRight');
+  }
+});

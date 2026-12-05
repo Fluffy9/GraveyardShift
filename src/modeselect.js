@@ -91,6 +91,7 @@ function selectHtml() {
 const root = () => document.getElementById('overlay');
 function refresh() {
   const el = root(); if (!el) return;
+  if (MODES[sel].mode === 'overtime') Sfx.warmScore('overtime');          // its score downloads while the card is highlighted
   el.querySelectorAll('.ms-card').forEach((c, i) => {
     c.classList.toggle('sel', i === sel);
     c.setAttribute('aria-selected', i === sel ? 'true' : 'false');
