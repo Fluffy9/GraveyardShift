@@ -30,6 +30,10 @@
       }
     ]
   },
+  "triggers": {
+    "onAppInstall": "/internal/triggers/app-install",
+    "onAppUpgrade": "/internal/triggers/app-upgrade"
+  },
   "permissions": {
     "redis": true,
     "reddit": true
