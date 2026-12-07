@@ -19,10 +19,20 @@ function toonify(root, { cast = true, receive = true } = {}) {
   return root;
 }
 // All models live in one binary next to index.html (built by build.sh); one fetch, then parse each slice.
-async function loadAll() {
-  const buf = await (await fetch(ASSETS.file)).arrayBuffer();
+async function loadAll(onProgress = () => {}) {
+  const res = await fetch(ASSETS.file);
+  if (!res.ok) throw new Error(`${ASSETS.file}: HTTP ${res.status}`);
+  const total = Math.max(...Object.values(ASSETS.index).map(([o, l]) => o + l)) || +res.headers.get('content-length') || 0;
+  let buf;
+  if (res.body && res.body.getReader && total) {
+    const rd = res.body.getReader(), out = new Uint8Array(total); let got = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; if (got + value.length > out.length) throw new Error('model file larger than expected'); out.set(value, got); got += value.length; onProgress(got / total * 0.85); }
+    buf = out.buffer;
+  } else buf = await res.arrayBuffer();
+  onProgress(0.85);
   await Promise.all(Object.entries(ASSETS.index).map(([name, [off, len]]) => new Promise((res, rej) =>
-    loader.parse(buf.slice(off, off + len), '', g => { PROTOS[name] = toonify(g.scene); res(); }, rej))));
+    loader.parse(buf.slice(off, off + len), '', g => { PROTOS[name] = toonify(g.scene); onProgress(0.85 + 0.15 * Object.keys(PROTOS).length / Object.keys(ASSETS.index).length); res(); }, rej))));
+  onProgress(1);
 }
 let instParent = null;                      // set while building a level set so props land in its group
 const instInto = g => { instParent = g; };

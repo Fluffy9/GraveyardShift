@@ -9,6 +9,8 @@
   },
   "title": "Graveyard Shift",
   "loading": "LOADING",
+  "loadFail": "THE GATE WON'T OPEN. TAP TO TRY AGAIN.",
+  "loadSlow": "STILL LOADING. CHECK YOUR CONNECTION.",
   "ot": {
     "title": "OVERTIME",
     "today": "TODAY",

@@ -151,6 +151,11 @@
   body.menu #groundtag { display: none; }
   #loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--lav); font-size: var(--f); }
   body.ready #loading { display: none; }
+  #loading .load-box { display: grid; gap: calc(var(--hs) * 4px); justify-items: center; text-align: center; width: min(70%, calc(var(--f) * 30)); }
+  #loading .load-bar { width: 100%; height: calc(var(--hs) * 7px); box-sizing: border-box; border: calc(var(--hs) * 1px) solid #5a3f6e; background: rgba(18,14,26,.72); padding: calc(var(--hs) * 1px); }
+  #loading .load-bar i { display: block; height: 100%; width: 0; background: var(--amber); }
+  #loading .load-note { min-height: calc(var(--hs) * 10px); color: #8e7898; font-size: calc(var(--f) * 0.8); }
+  #loading .load-box.fail .load-label { color: var(--amber); line-height: calc(var(--hs) * 10px); }
   #stick { position: fixed; width: calc(var(--f) * 12); height: calc(var(--f) * 12); margin: calc(var(--f) * -6) 0 0 calc(var(--f) * -6); border-radius: 50%; border: var(--hs) solid rgba(247,219,176,.55); background: rgba(18,14,26,.25); display: none; pointer-events: none; }
   #stick::after { content: ''; position: absolute; left: 50%; top: 50%; width: calc(var(--f) * 4); height: calc(var(--f) * 4); margin: calc(var(--f) * -2); border-radius: 50%; background: rgba(255,184,91,.6); transform: translate(var(--dx, 0), var(--dy, 0)); }
   #stick.on { display: block; }

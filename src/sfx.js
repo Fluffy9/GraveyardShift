@@ -173,10 +173,12 @@ function useScore(id) {
   scoreId = id; loopEls = next.loopEls; loops = next.loops; loopsFailed = next.failed; loopRealm = 0;
 }
 // Enough buffered to play the file through. Resolves on error or after the cap so LOADING cannot stick.
-function whenBuffered(el, ms = 20000) {
-  if (!el || el.readyState >= 4) return Promise.resolve();
+function whenBuffered(el, ms = 20000, onP = () => {}) {
+  if (!el || el.readyState >= 4) { onP(1); return Promise.resolve(); }
   return new Promise(resolve => {
-    const done = () => { clearTimeout(t); resolve(); };
+    const done = () => { clearTimeout(t); onP(1); resolve(); };
+    const seen = () => { try { const d = el.duration; if (d > 0 && isFinite(d) && el.buffered.length) onP(el.buffered.end(el.buffered.length - 1) / d); } catch (e) {} };
+    el.addEventListener('progress', seen);
     el.addEventListener('canplaythrough', done, { once: true });
     el.addEventListener('error', done, { once: true });
     const t = setTimeout(done, ms);
@@ -332,10 +334,11 @@ const Ambience = {
 export const Sfx = {
   // Called while LOADING is up, in parallel with the models. Title theme and both run loops
   // have to be buffered before the title screen is shown.
-  preloadMusic() {
+  preloadMusic(onProgress = () => {}) {
     warmLoops();
     const els = [titleEl, loopEls && loopEls.clean, loopEls && loopEls.spirit].filter(Boolean);
-    return Promise.all(els.map(el => whenBuffered(el)));
+    const fr = els.map(() => 0);
+    return Promise.all(els.map((el, i) => whenBuffered(el, 20000, f => { fr[i] = Math.max(fr[i], f); onProgress(fr.reduce((a, b) => a + b, 0) / els.length); })));
   },
   // first user gesture: wake the audio context and start fetching the music so a run can start instantly
   unlock() {

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { renderer, rt, postScene, postCam, scene, camera } from './render.js';
 import { loadAll } from './assets.js';
+import { loadPart, loadProgress, watchStall, loadDone, loadFailed, stalledFor } from './loading.js';
 import { buildLevel, buildPlayer } from './level.js';
 import { buildSets, tickSets, setEpoch } from './sets.js';
 import { tickCampaignFx } from './campaignfx.js';
@@ -82,9 +83,12 @@ function frameStats() {
 }
 
 // ---------- boot ----------
-(async () => {
+async function boot() {
   applyShellCopy();
-  await Promise.all([loadAll(), Sfx.preloadMusic()]);
+  loadPart('models', 3); loadPart('music', 1); watchStall();
+  const dog = setInterval(() => { if (stalledFor() > 45000) { clearInterval(dog); loadFailed(new Error('no progress for 45 s')); } }, 2000);   // nothing moving at all: say so instead of hanging
+  await Promise.all([loadAll(f => loadProgress('models', f)), Sfx.preloadMusic(f => loadProgress('music', f))]);
+  clearInterval(dog); loadDone();
   { const mb = document.getElementById('mutebadge');
     if (mb) { mb.addEventListener('pointerdown', e => e.stopPropagation()); mb.addEventListener('click', () => { Sfx.unlock(); Sfx.toggleMute(); }); Sfx.onMute(m => mb.classList.toggle('on', m)); } }
   setTier(loadTier());                  // the remembered difficulty (Dusk for a new player)
@@ -111,4 +115,5 @@ function frameStats() {
   requestAnimationFrame(frame);
   hud.bag?.addEventListener('click', openBag);
   installTestHooks({ stepManual, stepSim, frameStats });
-})();
+}
+boot().catch(loadFailed);
