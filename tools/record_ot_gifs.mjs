@@ -3,6 +3,7 @@ import fs from 'fs'; import path from 'path'; import { spawnSync } from 'child_p
 import { serve, launch } from './sim/serve_and_open.mjs';
 const dir = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(dir, '..');
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : ['chain_reaction', 'outrun_the_dead', 'ghost_hunt', 'tools_of_the_trade', 'high_stakes', 'running_on_empty', 'night_watch', 'overcharged', 'special_delivery', 'one_foot_in_the_grave'];
+const REDDIT = process.env.OT_REDDIT === '1';   // show the Reddit-only flourishes (meme callouts, upvote arrows): the game believes it is on Reddit, backed by the local board
 const FPS = 12, STEP = 5, SECS = 16, START_ROUND = 2, LEAD = 5 * 60;   // 5 ticks per frame at 60 Hz = 12 fps, real time
 const botSrc = fs.readFileSync(path.join(dir, 'sim', 'bot.js'), 'utf8');
 const { srv, url } = await serve(), browser = await launch();
@@ -14,6 +15,7 @@ for (const id of ids) {
     await page.goto(url); await page.waitForFunction(() => window.__GS, null, { timeout: 90000 });
     await page.evaluate(() => { try { localStorage.setItem('gs_settings', JSON.stringify({ sfx: 0, music: 0, muted: true })); } catch (e) {} });
     await page.addScriptTag({ content: botSrc });
+    if (REDDIT) await page.evaluate(() => { const G = window.__GS.overtime; G.useService(Object.assign(Object.create(G.service), { kind: 'reddit', getDaily: async () => ({ postStats: { score: 120, comments: 40 } }), getLeaderboard: async () => ({ rows: [] }) })); });
     await page.evaluate(([i, s]) => window.__BOT.openClip({ skill: 0.99, attention: 1, id: s, seed: s }, { ot: { id: i, practice: true } }), [id, seed]);
     await page.evaluate(() => { const G = window.__GS; G.__sm = G.stepManual; G.stepManual = (dt) => G.stepSim(dt, 1); });   // fast-forward the lead-up without rendering
     const frames = path.join(ROOT, 'build', `ot-${id}`); fs.rmSync(frames, { recursive: true, force: true }); fs.mkdirSync(frames, { recursive: true });

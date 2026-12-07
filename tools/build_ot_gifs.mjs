@@ -1,9 +1,10 @@
 // Build the titled Overtime promo GIFs end to end.
-//   node tools/build_ot_gifs.mjs [--build] [--only] [id ...]
+//   node tools/build_ot_gifs.mjs [--build] [--only] [--reddit] [id ...]
 // 1. (--build) rebuild dist/ so the clips show the current game
 // 2. title cards            -> build/cards/<id>.png          (tools/ot_title_cards.mjs)
 // 3. expert-bot recordings  -> build/ot-<id>/f%04d.png       (tools/record_ot_gifs.mjs)
 // 4. compose card + frames  -> promo/overtime/ot_<id>.gif    (480x270, 10 fps, one palette per clip)
+// --reddit records with the Reddit flourishes on (meme callouts, upvote arrows) and writes promo/overtime-reddit instead.
 // With no ids it builds all ten challenges. --only skips steps 2 and 3 and just recomposes from existing frames and cards.
 import fs from 'fs'; import path from 'path'; import { spawnSync } from 'child_process'; import { fileURLToPath } from 'url';
 const dir = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(dir, '..');
@@ -11,7 +12,7 @@ const ALL = ['chain_reaction', 'outrun_the_dead', 'ghost_hunt', 'tools_of_the_tr
 const args = process.argv.slice(2), flags = new Set(args.filter(a => a.startsWith('--'))), given = args.filter(a => !a.startsWith('--'));
 const ids = given.length ? given : ALL;
 for (const id of ids) if (!ALL.includes(id)) { console.error('unknown challenge', id); process.exit(2); }
-const OUT = path.join(ROOT, 'promo', 'overtime'), CARDS = path.join(ROOT, 'build', 'cards');
+const REDDIT = flags.has('--reddit'), OUT = path.join(ROOT, 'promo', REDDIT ? 'overtime-reddit' : 'overtime'), CARDS = path.join(ROOT, 'build', 'cards');
 const FPS_IN = 12, FPS_OUT = 10, CARD_SECS = 1.5, W = 480, H = 270, MAX_MB = 4.5;   // MAX_MB: the app README embeds these, so keep them light
 
 const run = (cmd, a, opts = {}) => { const r = spawnSync(cmd, a, { cwd: ROOT, stdio: 'inherit', ...opts }); if (r.status !== 0) { console.error(`${cmd} ${a.join(' ')} failed`); process.exit(r.status || 1); } };
@@ -20,7 +21,7 @@ const quiet = (cmd, a) => { const r = spawnSync(cmd, a, { cwd: ROOT, stdio: ['ig
 if (!flags.has('--only')) {
   if (flags.has('--build')) run('./build.sh', [], { env: { ...process.env, SKIP_CLIPS: '1' } });
   run('node', ['tools/ot_title_cards.mjs']);
-  run('node', ['tools/record_ot_gifs.mjs', ...ids]);
+  run('node', ['tools/record_ot_gifs.mjs', ...ids], { env: { ...process.env, OT_REDDIT: REDDIT ? '1' : '0' } });
 }
 
 fs.mkdirSync(OUT, { recursive: true });
@@ -46,6 +47,6 @@ for (const id of ids) {
   }
   if (spawnSync('gifsicle', ['-O3', out, '-o', out], { cwd: ROOT, stdio: 'ignore' }).status === 0) mb = fs.statSync(out).size / 1e6;   // lossless, about 4 percent
   if (mb > MAX_MB) console.warn(`${id} is still ${mb.toFixed(1)} MB after compression`);
-  console.log(`wrote promo/overtime/ot_${id}.gif  ${mb.toFixed(1)} MB`);
+  console.log(`wrote ${path.relative(ROOT, out)}  ${mb.toFixed(1)} MB`);
 }
 if (failed.length) { console.error('no gif for:', failed.join(', ')); process.exitCode = 1; }
