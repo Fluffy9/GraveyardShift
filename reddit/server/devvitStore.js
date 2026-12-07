@@ -1,6 +1,6 @@
 // Store adapter over the Devvit Redis client (@devvit/web/server `redis`). UNVERIFIED against a live install: written from the 0.15.6 type
 // definitions (get/set{nx,expiration}/del, watch+multi+exec transactions, zAdd/zRange by 'lex'/zRank/zCard). The platform spike in
-// reddit/README.md must exercise every method here before ranked release.
+// reddit/DEVELOPMENT.md must exercise every method here before ranked release.
 export function devvitStore(redis) {
   const lexMin = m => `[${m}`;
   return {

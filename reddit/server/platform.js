@@ -1,4 +1,4 @@
-// Reddit-side operations the publication logic needs. UNVERIFIED against a live install (see reddit/README.md).
+// Reddit-side operations the publication logic needs. UNVERIFIED against a live install (see reddit/DEVELOPMENT.md).
 import ui from '../../src/ui.json';
 
 const titleCase = s => s.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());

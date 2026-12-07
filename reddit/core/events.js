@@ -3,7 +3,7 @@
 //   ['k', tick, combo]  banish      ['h', tick]  heart lost      ['b', tick, n]  souls banked      ['w', tick, milli]  pillar health
 // and where the run ended. This module recomputes the whole ranking tuple from those and enforces challenge-specific limits.
 // IMPORTANT: this is PLAUSIBILITY checking. It rejects impossible runs and quarantines suspicious ones, but an event list can be fabricated
-// to be self-consistent, so a pass is not proof of fair play. Authoritative proof needs a headless replay (post-MVP, see reddit/README.md).
+// to be self-consistent, so a pass is not proof of fair play. Authoritative proof needs a headless replay (post-MVP, see reddit/DEVELOPMENT.md).
 import { BUDGET } from '../../src/ot/config.js';
 import { ROUNDS } from '../../src/ot/config.js';
 import { tupleFor, depositQuarters } from '../../src/ot/score.js';
