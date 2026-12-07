@@ -21,7 +21,7 @@
     "noBest": "NONE YET",
     "play": "PLAY",
     "practice": "PRACTICE",
-    "reddit": {"memes": ["THIS IS THE WAY", "UPVOTED", "NICE.", "SO MUCH THIS", "TOP COMMENT ENERGY", "OP DELIVERS", "WHOLESOME 100", "THIS."], "goldMemes": ["GOLD, KIND STRANGER!", "FRONT PAGE MATERIAL", "EDIT: THANKS FOR THE GOLD"], "milestones": [5, 8, 12, 16, 20, 24, 28, 32], "goldFrom": 12, "passed": "PASSED U/{name}"},
+    "reddit": {"memes": ["THIS IS THE WAY", "UPVOTED", "NICE.", "SO MUCH THIS", "TOP COMMENT ENERGY", "OP DELIVERS", "WHOLESOME 100", "THIS."], "goldMemes": ["GOLD, KIND STRANGER!", "FRONT PAGE MATERIAL", "EDIT: THANKS FOR THE GOLD"], "milestones": [8, 16, 24, 32], "goldFrom": 16, "delayMs": 650, "holdMs": 3200, "minGapMs": 10000, "passed": "PASSED U/{name}"},
     "board": {"title": "TODAY'S BOARD", "empty": "NO RUNS YET", "you": "YOU", "failed": "FELL", "completed": "DONE", "town": "{runs} RUNS TODAY | {kills} GHOSTS BANISHED"},
     "back": "BACK",
     "retry": "RETRY",

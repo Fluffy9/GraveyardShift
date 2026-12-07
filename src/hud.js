@@ -96,10 +96,10 @@ export function worldToScreen(x, y, z) {
   const r = canvas.getBoundingClientRect();
   return [r.left + (v3.x * .5 + .5) * r.width, r.top + (-v3.y * .5 + .5) * r.height];
 }
-export function popup(pos, html, big) {
-  const el = document.createElement('div'); el.className = 'pop' + (big ? ' big' : ''); el.innerHTML = html;
+export function popup(pos, html, big, ms = 900) {
+  const el = document.createElement('div'); el.className = 'pop' + (big ? ' big' : '') + (ms > 900 ? ' hold' : ''); el.innerHTML = html; if (ms > 900) el.style.animationDuration = `${ms}ms`;
   const [x, y] = worldToScreen(pos.x, 1.8, pos.y); el.style.left = x + 'px'; el.style.top = y + 'px';
-  hud.pops.appendChild(el); setTimeout(() => el.remove(), 900);
+  hud.pops.appendChild(el); setTimeout(() => el.remove(), ms);
 }
 
 // Floating name above the nearest ground pickup while you stand close to it.
