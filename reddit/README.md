@@ -35,3 +35,16 @@ Mock store and fake platform: RD-02 through RD-11, RD-14, plus the integrity rul
 4. Scheduler and posting: run `/internal/scheduler/daily` twice at once; confirm one post and that `postData.marker` is readable back through `getNewPosts`.
 5. Renderer: load the game in the post, check WebGL, audio unlock, touch scrolling, resize, backgrounding.
 6. Record SDK version, devices and results here.
+
+## Deploy (app: graveyardshiftgame, playtest subreddit: graveyardshiftgam_dev)
+
+```
+bash reddit/build.sh                 # stages reddit/client (game) and bundles reddit/dist/server/index.cjs
+cd reddit && npx devvit login        # once; --copy-paste if the browser redirect fails
+npx devvit upload                    # uploads the build to the app
+npx devvit playtest                  # runs it on dev.subreddit from devvit.json
+npx devvit logs graveyardshiftgam_dev --verbose    # server errors (GS_DEBUG_ERRORS=1 also logs swallowed errors)
+```
+
+`devvit.json` validates against the CLI's own schema (`@devvit/shared-types/schemas/config-file.v1.json`); `server.dir`/`entry` resolve to `dist/server/index.cjs`.
+The server bundle builds, but nothing here has been executed inside Devvit: the Redis adapter, `context` fields, moderator check and scheduler wiring are still unproven until a playtest.
