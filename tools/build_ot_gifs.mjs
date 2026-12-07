@@ -44,6 +44,7 @@ for (const id of ids) {
     mb = fs.statSync(out).size / 1e6;
     if (mb <= MAX_MB) break;
   }
+  if (spawnSync('gifsicle', ['-O3', out, '-o', out], { cwd: ROOT, stdio: 'ignore' }).status === 0) mb = fs.statSync(out).size / 1e6;   // lossless, about 4 percent
   if (mb > MAX_MB) console.warn(`${id} is still ${mb.toFixed(1)} MB after compression`);
   console.log(`wrote promo/overtime/ot_${id}.gif  ${mb.toFixed(1)} MB`);
 }
