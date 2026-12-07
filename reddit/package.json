@@ -2,5 +2,14 @@
   "name": "graveyard-shift-reddit",
   "private": true,
   "type": "module",
-  "dependencies": { "@devvit/web": "0.15.6" }
+  "dependencies": {
+    "@devvit/web": "0.15.6"
+  },
+  "devDependencies": {
+    "devvit": "^0.15.6",
+    "esbuild": "^0.28.2"
+  },
+  "scripts": {
+    "build:server": "esbuild server/index.js --bundle --platform=node --format=cjs --target=node22 --sourcemap --outfile=dist/server/index.cjs"
+  }
 }
