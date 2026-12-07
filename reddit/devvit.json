@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
-  "name": "graveyard-shift-overtime",
+  "name": "graveyardshiftgame",
   "post": { "dir": "client", "entrypoints": { "default": { "entry": "index.html" } } },
   "server": { "entry": "server/index.js" },
   "scheduler": { "tasks": { "daily-post": { "endpoint": "/internal/scheduler/daily", "cron": "1 0 * * *" } } },
