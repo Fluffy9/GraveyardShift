@@ -259,3 +259,20 @@ test('OT-UI: no brief screen renders an object where text belongs', async ({ pag
     await page.keyboard.press('ArrowRight');
   }
 });
+
+test('OT-UI: the pause menu repeats the shift objective and rule; Night Shift pause does not', async ({ page }) => {
+  const copy = require('../src/ui.json').ot.challenges;
+  await page.evaluate(() => window.__GS.startGame({ mode: 'overtime', challenge: 'chain_reaction', practice: true }));
+  await page.evaluate(() => window.__GS.skipTips());
+  await page.keyboard.press('KeyP');
+  const pane = await page.locator('#overlay').innerText();
+  const strip = h => h.replace(/<[^>]+>/g, '');
+  expect(pane.toLowerCase()).toContain(strip(copy.chain_reaction.name).toLowerCase());
+  expect(pane.toLowerCase()).toContain(strip(copy.chain_reaction.objective).toLowerCase().slice(0, 12));
+  expect(pane.toLowerCase()).toContain(strip(copy.chain_reaction.rule).toLowerCase().slice(0, 12));
+  await page.keyboard.press('KeyP');
+  await page.evaluate(() => window.__GS.startGame({ mode: 'night' }));
+  await page.keyboard.press('KeyP');
+  const night = (await page.locator('#overlay').innerText()).toLowerCase();
+  expect(night).not.toContain(strip(copy.chain_reaction.objective).toLowerCase().slice(0, 12));
+});

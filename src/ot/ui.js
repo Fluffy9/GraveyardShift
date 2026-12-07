@@ -8,6 +8,7 @@ import { showPanel } from '../results.js';
 import { showSet } from '../sets.js';
 import { startGame } from '../game.js';
 import { openModeSelect } from '../modeselect.js';
+import { setPauseNote } from '../menu.js';
 import { ot, hooks, leaveOvertime } from './director.js';
 import { CHALLENGE_IDS, ROUNDS, buildDefinition, dailyFor, dailySeed, utcDate } from './config.js';
 import { boardKey } from './service.js';
@@ -18,6 +19,12 @@ const C = () => copy.ot;
 const names = id => C().challenges[id];
 let idx = 0, date = utcDate(), todayId = null, mode = 'brief', pending = null;
 const stageName = def => copy.levels[def.stageId];
+// The pause menu repeats the brief (name, objective, rule) so a returning player is not left guessing mid-shift.
+setPauseNote(() => {
+  if (!ot.on || !ot.def) return '';
+  const t = names(ot.def.id); if (!t) return '';
+  return `<div class="menu-brief"><h3 class="menu-brief-name">${t.name}</h3><p class="menu-lead">${t.objective}</p><p class="menu-lead menu-rule">${t.rule}</p></div>`;
+});
 const root = () => document.getElementById('overlay');
 const metricText = (policy, key, v) => (key === 'wardMilli' ? String(Math.round(v / 1000)) : key === 'weighted' ? (v / 4).toFixed(2).replace(/\.?0+$/, '') : String(v));
 

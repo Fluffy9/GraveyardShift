@@ -175,7 +175,7 @@
     },
     "resume": "RESUME",
     "restart": "RESTART",
-    "hintKb": "<kbd>P</kbd> or <kbd>ESC</kbd> to resume",
+    "hintKb": "<kbd>P</kbd> or <kbd>ESC</kbd> to resume<br><kbd>R</kbd> restart | <kbd>M</kbd> mute",
     "hintTc": "<kbd>TAP</kbd> Resume to continue"
   },
 

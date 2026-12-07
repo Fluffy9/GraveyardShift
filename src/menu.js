@@ -12,6 +12,9 @@ let bound = false;
 let pauseOpen = false;
 let resumeFn = () => {};
 let restartFn = () => {};
+let pauseNoteFn = () => '';
+/** A mode can put a reminder at the top of the pause pane (Overtime: the shift's objective and rule). */
+export function setPauseNote(fn) { pauseNoteFn = fn; }
 /** @type {Map<string, 'loading' | 'ready' | 'error'>} */
 const clipStatus = new Map();
 let preloadStarted = false;
@@ -53,9 +56,10 @@ function clipState(src) {
 function pausePane() {
   const m = copy.menu;
   const lead = m.pause?.lead || '';
+  let note = ''; try { note = pauseNoteFn(); } catch (e) {}
   return `
     <div class="menu-actions">
-      ${lead ? `<p class="menu-lead">${lead}</p>` : ''}
+      ${note || (lead ? `<p class="menu-lead">${lead}</p>` : '')}
       <button type="button" class="menu-btn kit-btn on" data-action="resume">${m.resume}</button>
       <button type="button" class="menu-btn ghost kit-btn" data-action="restart">${m.restart}</button>
       <p class="tiny menu-hint">${isTouchUI() ? m.hintTc : m.hintKb}</p>

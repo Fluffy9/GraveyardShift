@@ -69,6 +69,10 @@
   .menu-lead { margin: 0 0 calc(var(--hs)*4px); color: #d9c2e6; line-height: calc(var(--hs)*10px); text-align: center; }
   .menu-actions { display: flex; flex-direction: column; gap: calc(var(--hs)*3px); align-items: stretch; width: min(100%, calc(var(--hs)*176px)); margin-inline: auto; }
   .menu-actions .menu-btn { width: 100%; }
+  .menu-brief { margin: 0 0 calc(var(--hs)*2px); }
+  .menu-brief-name { margin: 0 0 calc(var(--hs)*2px); text-align: center; color: var(--ink); text-transform: uppercase; font: inherit; }
+  .menu-brief .menu-lead { margin-bottom: calc(var(--hs)*1px); font-size: calc(var(--f) * 0.82); line-height: calc(var(--hs)*8px); }
+  .menu-brief .menu-rule { color: #8e7898; }
   .menu-hint { margin: 0; text-align: center; color: #8e7898; line-height: calc(var(--hs)*10px); }
   .menu-hint .spr-key_p, .menu-hint .spr-key_esc { vertical-align: middle; }
   /* how-to slides */
@@ -169,10 +173,9 @@
   }
   #pausebtn .pause-label { line-height: 1; }
   /* Shown only while sound is muted (the setting is saved, so it can carry over unnoticed). */
-  #mutebadge { position: fixed; right: calc(var(--f) * 2); bottom: calc(var(--f) * 2); z-index: 60; display: none; width: calc(var(--f) * 4); height: calc(var(--f) * 4); padding: 0; cursor: pointer;
-    background: rgba(18,14,26,.72); border: var(--hs) solid rgba(247,219,176,.55); color: var(--ink); -webkit-tap-highlight-color: transparent; }
+  #mutebadge { position: fixed; right: calc(var(--f) * 2); bottom: calc(var(--f) * 2); z-index: 60; display: none; padding: calc(var(--hs) * 2px); cursor: pointer; line-height: 0;
+    background: rgba(18,14,26,.72); border: var(--hs) solid rgba(247,219,176,.45); -webkit-tap-highlight-color: transparent; }
   #mutebadge.on { display: block; }
-  #mutebadge svg { width: 100%; height: 100%; display: block; shape-rendering: crispEdges; }
   /* The bag (Night Shift only; filled in by updateHud) sits under the clock on every device. */
   #bagbtn { display: none; margin-top: var(--hs); padding: calc(var(--hs) * 2) var(--f); pointer-events: auto; cursor: pointer; font: inherit; text-transform: uppercase;
     color: var(--ink); background: none; border: 0; -webkit-tap-highlight-color: transparent; text-shadow: var(--hs) var(--hs) 0 #120e1a; }
@@ -517,6 +520,6 @@
 <div id="stick"></div>
 <div id="tapfx"></div>
 <script>/*__BUNDLE__*/</script>
-<button id="mutebadge" type="button" aria-label="Sound is off"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 6h3l4-3v10l-4-3H2z"/><path d="M11 6l1-1 2 2 2-2 1 1-2 2 2 2-1 1-2-2-2 2-1-1 2-2z" transform="translate(-1 0) scale(.9)"/></svg></button>
+<button id="mutebadge" type="button" aria-label="Sound is off"><span class="ui-icon_mute"></span></button>
 </body>
 </html>
