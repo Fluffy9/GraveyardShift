@@ -1,8 +1,8 @@
-// Expert-bot GIFs of Overtime challenges: node tools/record_ot_gifs.mjs [id ...]  -> build/promo-full/ot_<id>.gif (promo/overtime has the titled 480x270 versions)
+// Expert-bot GIFs of Overtime challenges: node tools/record_ot_gifs.mjs [id ...]  -> build/promo-full/ot_<id>.gif (tools/build_ot_gifs.mjs composes the titled 480x270 versions in promo/overtime)
 import fs from 'fs'; import path from 'path'; import { spawnSync } from 'child_process'; import { fileURLToPath } from 'url';
 import { serve, launch } from './sim/serve_and_open.mjs';
 const dir = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(dir, '..');
-const ids = process.argv.slice(2).length ? process.argv.slice(2) : ['chain_reaction', 'outrun_the_dead', 'ghost_hunt', 'high_stakes', 'special_delivery', 'night_watch'];
+const ids = process.argv.slice(2).length ? process.argv.slice(2) : ['chain_reaction', 'outrun_the_dead', 'ghost_hunt', 'tools_of_the_trade', 'high_stakes', 'running_on_empty', 'night_watch', 'overcharged', 'special_delivery', 'one_foot_in_the_grave'];
 const FPS = 12, STEP = 5, SECS = 16, START_ROUND = 2, LEAD = 5 * 60;   // 5 ticks per frame at 60 Hz = 12 fps, real time
 const botSrc = fs.readFileSync(path.join(dir, 'sim', 'bot.js'), 'utf8');
 const { srv, url } = await serve(), browser = await launch();
