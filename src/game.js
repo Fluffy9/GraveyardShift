@@ -1,4 +1,5 @@
 // Game flow: start/finish, pause, crossing/banishing, and the per-tick simulation.
+import { redditPop } from './ot/reddit_fx.js';
 import * as THREE from 'three';
 import { COL } from './config.js';
 import { TUNING as T } from './tuning.js';
@@ -197,6 +198,7 @@ function banish(e) {
   emit(e.pos.x, 0.8, e.pos.y, { n: 26, color: c, speed: 4, up: 3, life: 0.8, size: 3 });
   emit(e.pos.x, 0.8, e.pos.y, { n: 10, color: 0xffffff, speed: 2, up: 4, life: 0.5, size: 2, grav: 2 });
   popup(e.pos, `+${pts}${S.combo > 1 ? ` <i>x${S.combo}</i>` : ''}`, S.combo > 1);
+  if (S.mode === 'overtime') redditPop(e.pos, { combo: S.combo, score: S.score, banished: S.banished });                                  // Reddit only; cosmetic
   emitEvent('enemy_banished', { id: e.id, wisp: e.wisp, realm: e.realm, combo: S.combo, points: pts, dashId: S.dashId });
   onBanish(e); otOnBanish(e);
   dropFrom(e, { souls: campaign.level?.kind === 'souls' });

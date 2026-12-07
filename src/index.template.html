@@ -143,6 +143,11 @@
   .pop { position: absolute; transform: translate(-50%, -50%); font-size: var(--f); color: var(--ink); text-shadow: var(--hs) var(--hs) 0 #120e1a; animation: rise .9s steps(9) forwards; white-space: nowrap; }
   .pop.big { color: var(--amber); font-size: calc(var(--f) * 2); }
   .pop i { font-style: normal; color: var(--pink); }
+  .pop .rdm { display: block; color: #ff6a2b; font-size: var(--f); text-shadow: var(--hs) var(--hs) 0 #120e1a; }
+  .pop .rdm.gold { color: #ffd54a; }
+  .rdt { display: block; width: calc(var(--hs)*9px); height: calc(var(--hs)*10px); image-rendering: pixelated; }
+  .rdt.up { background: #ff4500; clip-path: polygon(50% 0, 100% 50%, 70% 50%, 70% 100%, 30% 100%, 30% 50%, 0 50%); filter: drop-shadow(var(--hs) var(--hs) 0 #120e1a); }
+  .rdt.gold { background: #ffd54a; clip-path: polygon(50% 0, 62% 35%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 35%); filter: drop-shadow(var(--hs) var(--hs) 0 #120e1a); }
   /* Name of the nearest ground pickup while you stand close to it (src/hud.js updateGroundTag). */
   #groundtag { position: fixed; left: 0; top: 0; transform: translate(-50%, -140%); display: none; pointer-events: none;
     padding: 0 calc(var(--hs)*3px); font-size: var(--f); line-height: calc(var(--hs)*10px); color: var(--amber);
@@ -386,6 +391,8 @@
   .ot-rounds { display: flex; flex-direction: column; align-items: center; gap: calc(var(--hs)*2px); }
   .ot-rows { display: flex; flex-direction: column; gap: calc(var(--hs)*2px); width: 100%; }
   .ot-row { display: grid; grid-template-columns: calc(var(--hs)*14px) minmax(0,1fr) auto auto; align-items: center; gap: calc(var(--hs)*4px); height: calc(var(--hs)*20px); padding-top: 0; padding-bottom: 0; flex: none; }
+  .ot-row.has-av { grid-template-columns: calc(var(--hs)*14px) calc(var(--hs)*14px) minmax(0,1fr) auto auto; }
+  .ot-av { width: calc(var(--hs)*14px); height: calc(var(--hs)*14px); image-rendering: pixelated; border-radius: 0; background: #120e1a; }
   .ot-row .res-label { overflow: hidden; text-overflow: ellipsis; min-width: 0; line-height: 1; }
   .ot-row .res-value { font-size: calc(var(--f)*1.5); line-height: 1; justify-self: end; }
   .ot-row b { line-height: 1; justify-self: end; color: var(--ink); }

@@ -108,14 +108,15 @@ hooks.toast = (kind, n) => {
 export async function openBoard() {
   mode = 'board';
   const def = defFor(idx, false), B = C().board, page = await service.getLeaderboard(def, 0, 25);
-  const rows = page.rows.map(r => `<div class="kit-tile ot-row"><b>${r.rank}</b><span class="res-label">${r.userName || B.you}</span><span class="res-value">${primaryText(def.scorePolicy, r.result)}</span><span class="tiny">${r.result.done ? B.completed : B.failed}</span></div>`).join('');
+  const rows = page.rows.map(r => `<div class="kit-tile ot-row${r.avatar ? ' has-av' : ''}"><b>${r.rank}</b>${r.avatar ? `<img class="ot-av" src="${String(r.avatar).replace(/"/g, '')}" alt="" referrerpolicy="no-referrer">` : ''}<span class="res-label">${r.userName || B.you}</span><span class="res-value">${primaryText(def.scorePolicy, r.result)}</span><span class="tiny">${r.result.done ? B.completed : B.failed}</span></div>`).join('');
   setOverlay(`
     <div class="kit-panel res-panel compact ot-board" role="dialog" aria-label="${B.title}">
       <div class="kit-head"><span class="kit-divider"></span><h2>${B.title}</h2><span class="kit-divider"></span></div>
-      <p class="tiny ot-note">${names(def.id).name}</p>
+      <p class="tiny ot-note">${names(def.id).name}</p>${page.community && page.community.runs > 0 ? `<p class="tiny ot-note">${fmt(B.town, { runs: page.community.runs, kills: page.community.kills })}</p>` : ''}
       <div class="ot-rows">${rows || `<p class="res-flavor">${B.empty}</p>`}</div>
       <div class="res-actions"><button type="button" class="kit-btn" data-ot="close"><span class="kb"><span class="spr-key_esc"></span></span>${C().back}</button></div>
     </div>`, { interactive: true, cls: 'results' });
+  root().querySelectorAll('.ot-av').forEach(i => i.addEventListener('error', () => { i.parentElement?.classList.remove('has-av'); i.remove(); }));   // no inline handlers: Devvit's CSP forbids them
   root().querySelector('[data-ot="close"]').addEventListener('click', () => { mode = 'brief'; renderBrief(); });
 }
 
@@ -145,6 +146,15 @@ hooks.results = r => {
       const p = root()?.querySelector('.ot-status'), q = root()?.querySelector('.ot-rank .res-value');
       if (p) p.textContent = out.status === 'quarantined' ? R.held : R.recorded;
       if (q) q.textContent = out.rank ? `#${out.rank}` : '-';
+      if (service.share && out.status !== 'quarantined' && root()?.querySelector('.res-actions') && !root().querySelector('[data-share]')) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'kit-btn ghost'; b.dataset.share = '1'; b.textContent = R.share;
+        b.addEventListener('click', async () => {
+          if (b.disabled) return; b.disabled = true; b.textContent = R.sharing;
+          try { const o = await service.share(ot.runId); b.textContent = R.shared; if (!o || (!o.posted && !o.already)) { b.disabled = false; b.textContent = R.shareFailed; } }
+          catch (e) { b.disabled = false; b.textContent = R.shareFailed; }
+        });
+        root().querySelector('.res-actions').prepend(b);
+      }
       if (out.newBest && root()?.querySelector('.res-panel')) root().querySelector('.ot-rank .res-label').textContent = R.newBest.slice(0, 12);
       ot.submit = out;
     }).catch(e => { const p = root()?.querySelector('.ot-status'); if (p) p.textContent = e.code === 'RUN_EXPIRED' ? R.tooLate : R.saveFailed; });

@@ -36,7 +36,9 @@ export function createService(env) {
     if (!ctx || ctx.scope !== scope) fail('AUTH_REQUIRED', 'Wrong community');
     const b = await bindingFor(ctx), definition = await definitionOf(b), t = now(), open = b.date === utcDate(t);
     const pub = await getPublished(env);
-    return { definition, date: b.date, version: definition.version, hash: definition.hash, seed: definition.seed, boardId: boardId(definition), open, practiceOnly: !open || !ctx.userId,
+    let postStats = null;                                                            // cosmetic only (kill effects scale with real votes and comments); never blocks the daily
+    try { if (env.platform.postStats && ctx.postId) postStats = await env.platform.postStats(ctx.postId); } catch (e) { /* skip */ }
+    return { postStats, definition, date: b.date, version: definition.version, hash: definition.hash, seed: definition.seed, boardId: boardId(definition), open, practiceOnly: !open || !ctx.userId,
       practiceReason: !ctx.userId ? 'identity' : !open ? 'closed' : null, serverTime: t, currentPostId: pub?.postId || null, verification: verifier.mode, integrity: verifier.mode === 'replay' ? 'verified' : 'plausibility-checked' };
   });
 
@@ -78,6 +80,35 @@ export function createService(env) {
     await store.lexAdd(index, memberFor(best.result, userId));                          // idempotent; reconcileBoard repairs a crash between the steps
     return { best, improved };
   };
+  // Community tally (best effort, never blocks a score): runs finished and ghosts banished on this board today.
+  const tally = (bid, events) => {
+    const kills = Math.min(5000, Array.isArray(events) ? events.reduce((n, e) => n + (Array.isArray(e) && e[0] === 'k' ? 1 : 0), 0) : 0);
+    return store.update(K.town(scope, bid), cur => { const t = J(cur) || { runs: 0, kills: 0 }; return JSON.stringify({ runs: t.runs + 1, kills: t.kills + kills }); }).catch(() => {});
+  };
+  // Overtime flair (best effort): the app sets "Overtime: N shifts cleared" the first time a player clears each day's board. Needs the app to hold flair rights.
+  const flair = async (bid, userId, name) => {
+    if (!env.platform.setFlair || !name) return;
+    try {
+      if (!(await store.set(K.clearedDay(scope, bid, userId), '1', { nx: true, ttlMs: 400 * 86400000 }))) return;
+      const n = Number(await store.update(K.cleared(scope, userId), cur => String((Number(cur) || 0) + 1)));
+      await env.platform.setFlair({ username: name, text: `Overtime: ${n} ${n === 1 ? 'shift' : 'shifts'} cleared` });
+    } catch (e) { /* flair is decoration: never fail a score over it */ }
+  };
+  // Avatar URLs for the board (best effort, cached a day): a missing one just leaves the row without a picture.
+  const avatars = async names => {
+    if (!env.platform.avatarUrl) return {};
+    const out = {};
+    await Promise.all([...new Set(names)].map(async n => {
+      try {
+        const k = K.avatar(scope, n), hit = await store.get(k);
+        if (hit != null) { if (hit) out[n] = hit; return; }
+        const url = (await env.platform.avatarUrl(n)) || '';
+        await store.set(k, url, { ttlMs: url ? 86400000 : 3600000 });
+        if (url) out[n] = url;
+      } catch (e) { /* skip */ }
+    }));
+    return out;
+  };
   const rankOf = async (index, result) => 1 + (await store.lexCountBelow(index, sortKey(result)));
 
   const pushList = (key, id, max) => store.update(key, cur => { const a = J(cur) || []; if (a.includes(id)) return undefined; a.push(id); return JSON.stringify(a.slice(-max)); });
@@ -117,6 +148,8 @@ export function createService(env) {
         response = { runId: run.runId, status: 'quarantined', verified: false, held: true, done: v.result.done, ticks: v.result.ticks, tuple: v.result.tuple, newBest: false, rank: null, boardId: run.boardId };
       } else {
         const { best, improved } = await placeOnBoard(run.definition, ctx.userId, ctx.userName || run.userName, row);
+        await tally(run.boardId, req.events);
+        if (v.result.done) await flair(run.boardId, ctx.userId, ctx.userName || run.userName);
         response = { runId: run.runId, status: v.status, verified: v.status === 'verified', corrected: v.corrected, done: v.result.done, ticks: v.result.ticks, tuple: v.result.tuple,
           newBest: improved, personalBest: { result: best.result, verification: best.verification }, rank: await rankOf(index, best.result), of: await store.lexCount(index), boardId: run.boardId };
       }
@@ -140,9 +173,26 @@ export function createService(env) {
       const k = sortKey(best.result); if (k !== lastKey) { lastRank = await rankOf(index, best.result); lastKey = k; }   // equal tuples share a rank
       rows.push({ rank: lastRank, userName: best.userName || 'anonymous', result: best.result, verification: best.verification });
     }
-    const mine = ctx.userId ? J(await store.get(K.best(scope, req.boardId, ctx.userId))) : null;
-    return { rows, next: more ? page[page.length - 1] : null, total: await store.lexCount(index), allVerified: rows.every(r => r.verification === 'verified'),
+    const av = await avatars(rows.map(r => r.userName).filter(n => n !== 'anonymous'));
+    for (const r of rows) if (av[r.userName]) r.avatar = av[r.userName];
+    const mine = ctx.userId ? J(await store.get(K.best(scope, req.boardId, ctx.userId))) : null, town = J(await store.get(K.town(scope, req.boardId)).catch(() => null));
+    return { community: town ? { runs: town.runs, kills: town.kills } : null, rows, next: more ? page[page.length - 1] : null, total: await store.lexCount(index), allVerified: rows.every(r => r.verification === 'verified'),
       viewerBest: mine ? { result: mine.result, verification: mine.verification, rank: await rankOf(index, mine.result) } : null };
+  });
+  // The app comments on the daily post with the player's result. The text is built here from the stored run, never from the client; once per player per board.
+  const share = wrap(async (ctx, req) => {
+    needUser(ctx);
+    if (!env.platform.postShare) fail('INVALID_INPUT', 'Sharing is not available');
+    await rate(ctx, 'share', 5);
+    const run = await loadRun(ctx, req && req.runId), r = run.response;
+    if (!r || r.held || r.status === 'quarantined') fail('INVALID_INPUT', 'Nothing to share yet');
+    const postId = ctx.postId || (await getPublished(env))?.postId; if (!postId) fail('BOARD_CLOSED', 'No post to comment on');
+    const key = K.shared(scope, run.boardId, ctx.userId);
+    if (!(await store.set(key, String(now()), { nx: true, ttlMs: 3 * 86400000 }))) return { posted: false, already: true };
+    const name = ctx.userName || 'a player', done = !!r.done, of = r.of || null;
+    const text = `u/${name} ${done ? 'completed the shift' : 'fell short'} on today's challenge${r.rank ? ` and ranks #${r.rank}${of ? ` of ${of}` : ''}` : ''}. Can you beat it?`;
+    try { await env.platform.postShare({ postId, text }); return { posted: true }; }
+    catch (e) { await store.del(key).catch(() => {}); fail('TEMPORARY_FAILURE', 'Could not post right now', true); }
   });
   const getPersonalBest = wrap(async (ctx, boardIdStr) => {
     needUser(ctx);
@@ -219,5 +269,5 @@ export function createService(env) {
     audit: wrap(async ctx => { await needAdmin(ctx); return (J(await store.get(K.audit(scope))) || []).map(x => J(x)); }),
   };
 
-  return { getDaily, startRun, submitRun, getLeaderboard, getPersonalBest, getRunStatus, reconcileBoard, admin, verification: verifier.mode };
+  return { getDaily, startRun, submitRun, share, getLeaderboard, getPersonalBest, getRunStatus, reconcileBoard, admin, verification: verifier.mode };
 }

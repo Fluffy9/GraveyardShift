@@ -19,6 +19,7 @@ export const remoteService = {
   startRun: (def, requestId) => retrying(() => call('/api/run/start', { definitionId: def.id, version: def.version, hash: def.hash, requestId })),
   // No score is sent: the server recomputes the tuple from the input log and the gameplay events in the result (leaderboard integrity, MVP scope).
   submitRun: (runId, inputLog, result) => retrying(() => call('/api/run/submit', { runId, inputLog, events: result.events, end: { done: !!result.done, tick: result.endTick, reason: result.reason } })),
+  share: runId => call('/api/share', { runId }),
   getLeaderboard: (def, cursor = null, limit = 25) => retrying(() => call('/api/leaderboard', { boardId: boardKey(def), cursor: typeof cursor === 'string' ? cursor : null, limit })),   // the UI starts with cursor 0; the server cursor is an opaque string
   getPersonalBest: def => retrying(() => call('/api/best', { boardId: boardKey(def) })),
   getRunStatus: runId => retrying(() => call('/api/run/status', { runId })),

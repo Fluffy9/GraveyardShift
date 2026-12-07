@@ -24,6 +24,7 @@ const routes = {
   'GET /api/daily': (e, s, c) => s.getDaily(c),
   'POST /api/run/start': (e, s, c, b) => s.startRun(c, b),
   'POST /api/run/submit': (e, s, c, b) => s.submitRun(c, b),
+  'POST /api/share': (e, s, c, b) => s.share(c, b),
   'POST /api/leaderboard': (e, s, c, b) => s.getLeaderboard(c, b),
   'POST /api/best': (e, s, c, b) => s.getPersonalBest(c, b.boardId),
   'POST /api/run/status': (e, s, c, b) => s.getRunStatus(c, b.runId),

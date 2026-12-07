@@ -375,3 +375,44 @@ test('RD-11b the remote client sends no identity, keeps the cursor opaque, and r
   queue.push(new Error('offline'), new Error('offline'), new Error('offline'), new Error('offline'));
   await expect(remoteService.getRunStatus('r1')).rejects.toMatchObject({ code: 'TEMPORARY_FAILURE', retryable: true });
 });
+
+test('RD-16 share: the app comments once per player with server-built text; held runs and strangers cannot; the community tally counts verified runs', async () => {
+  const w = await world(), post = await publish(w), d = await w.svc.getDaily(w.ctx('x', { postId: post }));
+  const comments = []; w.platform.postShare = async c => { comments.push(c); };
+  const a = await play(w, post, d, 'alice', 1, { kills: 3 }), b = await play(w, post, d, 'bob', 1, { kills: 2 });
+  expect(await w.svc.share(a.c, { runId: a.run.runId })).toEqual({ posted: true });
+  expect(await w.svc.share(a.c, { runId: a.run.runId })).toEqual({ posted: false, already: true });   // once per player per board
+  expect(comments).toHaveLength(1);
+  expect(comments[0].postId).toBe(post);
+  expect(comments[0].text).toMatch(/^u\/alice /);
+  await expect(w.svc.share(b.c, { runId: a.run.runId })).rejects.toMatchObject({ code: 'INVALID_INPUT' });   // someone else's run
+  // a failed comment releases the slot so a retry works
+  w.platform.postShare = async () => { throw new Error('down'); };
+  await expect(w.svc.share(b.c, { runId: b.run.runId })).rejects.toMatchObject({ retryable: true });
+  w.platform.postShare = async c => { comments.push(c); };
+  expect(await w.svc.share(b.c, { runId: b.run.runId })).toEqual({ posted: true });
+  const board = await w.svc.getLeaderboard(a.c, { boardId: d.boardId });
+  expect(board.community).toEqual({ runs: 2, kills: 5 });
+});
+
+test('RD-17 flair and avatars are best effort: flair on the first clear of each day, avatars cached, and failures never touch scores', async () => {
+  const w = await world(), post = await publish(w), d = await w.svc.getDaily(w.ctx('x', { postId: post }));
+  const flairs = [], looked = []; w.platform.setFlair = async f => { flairs.push(f); }; w.platform.avatarUrl = async n => { looked.push(n); return n === 'bob' ? null : `https://img/${n}.png`; };
+  const a = await play(w, post, d, 'alice', 1, { kills: 3 }); await play(w, post, d, 'alice', 2, { kills: 4 }); await play(w, post, d, 'bob', 1, { kills: 1 });
+  expect(flairs).toEqual([{ username: 'alice', text: 'Overtime: 1 shift cleared' }, { username: 'bob', text: 'Overtime: 1 shift cleared' }]);   // once per board per player
+  const b1 = await w.svc.getLeaderboard(a.c, { boardId: d.boardId }), b2 = await w.svc.getLeaderboard(a.c, { boardId: d.boardId });
+  expect(b1.rows.find(r => r.userName === 'alice').avatar).toBe('https://img/alice.png');
+  expect(b1.rows.find(r => r.userName === 'bob').avatar).toBeUndefined();
+  expect(looked.filter(n => n === 'alice')).toHaveLength(1);                                  // cached after the first lookup
+  w.platform.setFlair = async () => { throw new Error('no flair rights'); }; w.platform.avatarUrl = async () => { throw new Error('down'); };
+  const c = await play(w, post, d, 'carol', 1, { kills: 2 });
+  expect(c.res.rank).toBeGreaterThan(0);                                                      // a flair failure never costs a score
+  expect((await w.svc.getLeaderboard(a.c, { boardId: d.boardId })).rows.length).toBe(3);
+});
+
+test('RD-18b getDaily carries the post stats when available and still answers when they are not', async () => {
+  const w = await world(), post = await publish(w); w.platform.postStats = async () => ({ score: 12, comments: 3 });
+  expect((await w.svc.getDaily(w.ctx('x', { postId: post }))).postStats).toEqual({ score: 12, comments: 3 });
+  w.platform.postStats = async () => { throw new Error('down'); };
+  const d = await w.svc.getDaily(w.ctx('x', { postId: post })); expect(d.postStats).toBeNull(); expect(d.definition).toBeTruthy();
+});

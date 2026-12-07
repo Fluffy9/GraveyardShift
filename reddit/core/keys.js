@@ -12,6 +12,11 @@ export const K = {
   req: (scope, userId, requestId) => `req:${enc(scope)}:${enc(userId)}:${enc(requestId)}`,
   best: (scope, defId, userId) => `best:${enc(scope)}:${enc(defId)}:${enc(userId)}`,
   board: (scope, defId) => `board:${enc(scope)}:${enc(defId)}`,
+  town: (scope, defId) => `town:${enc(scope)}:${enc(defId)}`,
+  shared: (scope, defId, userId) => `shared:${enc(scope)}:${enc(defId)}:${enc(userId)}`,
+  avatar: (scope, name) => `avatar:${enc(scope)}:${enc(String(name).toLowerCase())}`,
+  cleared: (scope, userId) => `cleared:${enc(scope)}:${enc(userId)}`,
+  clearedDay: (scope, defId, userId) => `clearedday:${enc(scope)}:${enc(defId)}:${enc(userId)}`,
   rate: (scope, userId, what, bucket) => `rate:${enc(scope)}:${enc(userId)}:${what}:${bucket}`,
   prefix: (kind, scope) => `${kind}:${enc(scope)}:`,
 };

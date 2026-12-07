@@ -1,5 +1,7 @@
 // Test and tooling hooks: window.__GS, used by the Playwright specs, the headless bot (tools/sim) and the README clip
 // recorder. Nothing in the game reads it. The loop-owned pieces (manual stepping, draw stats) are passed in by main.js.
+import * as redditFx from './ot/reddit_fx.js';
+import { useService } from './ot/platform.js';
 import * as THREE from 'three';
 import { scene } from './render.js';
 import { S, world } from './state.js';
@@ -69,7 +71,7 @@ export function installTestHooks({ stepManual, stepSim, frameStats }) {
     clearEnemies: () => [...world.enemies].forEach(removeEnemy),
     removeEnemies: pred => [...world.enemies].filter(pred).forEach(removeEnemy),
     // Overtime (src/ot): definitions, ranking, the local daily service, and the deterministic replay
-    overtime: { stage: () => LEVELS.find(l => l.id === ot.def?.stageId) || null, distMul: () => dashDistMul(), state: ot, config: otConfig, score: otScore, service: otService, activeShrine, stats: statsNow, leave: leaveOvertime, replay: (def, log, o) => replayRun(def, log, { stepSim, ...o }) },
+    overtime: { redditFx, useService, stage: () => LEVELS.find(l => l.id === ot.def?.stageId) || null, distMul: () => dashDistMul(), state: ot, config: otConfig, score: otScore, service: otService, activeShrine, stats: statsNow, leave: leaveOvertime, replay: (def, log, o) => replayRun(def, log, { stepSim, ...o }) },
     // headless bot (tools/sim): level data, wall test, and a retry that also clears the results panel
     bot: { LEVELS, CATACOMB_WALLS, WARD_SPOTS, blocked, planDash, retry: () => { setOverlay(null); return retryLevel(); } },
   };

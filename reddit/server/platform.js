@@ -31,6 +31,10 @@ export function devvitPlatform({ reddit, subredditName }) {
       }
       return post.id;
     },
+    async postShare({ postId, text }) { await reddit.submitComment({ id: postId, text, runAs: 'APP' }); },
+    async postStats(postId) { const p = await reddit.getPostById(postId); return { score: Math.max(0, p.score | 0), comments: Math.max(0, p.numberOfComments | 0) }; },
+    async setFlair({ username, text }) { await reddit.setUserFlair({ subredditName, username, text }); },
+    async avatarUrl(username) { return (await reddit.getSnoovatarUrl(username)) || null; },
     // Recent posts by the app account, newest first. A marker match means "already created".
     async findPostByMarker(marker) {
       const listing = await reddit.getNewPosts({ subredditName, limit: 50 });

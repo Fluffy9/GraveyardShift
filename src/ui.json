@@ -21,7 +21,8 @@
     "noBest": "NONE YET",
     "play": "PLAY",
     "practice": "PRACTICE",
-    "board": {"title": "TODAY'S BOARD", "empty": "NO RUNS YET", "you": "YOU", "failed": "FELL", "completed": "DONE"},
+    "reddit": {"memes": ["THIS IS THE WAY", "UPVOTED", "NICE.", "SO MUCH THIS", "TOP COMMENT ENERGY", "OP DELIVERS", "WHOLESOME 100", "THIS."], "goldMemes": ["GOLD, KIND STRANGER!", "FRONT PAGE MATERIAL", "EDIT: THANKS FOR THE GOLD"], "milestones": [5, 8, 12, 16, 20, 24, 28, 32], "goldFrom": 12, "passed": "PASSED U/{name}"},
+    "board": {"title": "TODAY'S BOARD", "empty": "NO RUNS YET", "you": "YOU", "failed": "FELL", "completed": "DONE", "town": "{runs} RUNS TODAY | {kills} GHOSTS BANISHED"},
     "back": "BACK",
     "retry": "RETRY",
     "brief": "BRIEF",
@@ -29,7 +30,7 @@
     "notToday": "THAT SHIFT IS OVER: PRACTICE ONLY",
     "hud": {"round": "ROUND {n}/{total}", "next": "ROUND {n} IN {s}", "pillars": "PILLARS {n}", "souls": "CARRY {c} BANK {b}", "shrine": "SHRINE {s}", "dashes": "DASH {n}/{max}", "kills": "KILLS {n}"},
     "round": {"first": "ROUND 1", "more": ["ROUND 2: THEY RUN FASTER", "ROUND 3: FASTER STILL"]},
-    "results": {"complete": "SHIFT COMPLETE", "failed": "SHIFT INCOMPLETE", "death": "THE DEAD GOT YOU", "wards": "EVERY PILLAR FELL", "saving": "SAVING...", "rank": "RANK {n} OF {of}", "best": "PERSONAL BEST", "newBest": "NEW PERSONAL BEST", "recorded": "SCORE RECORDED", "held": "SCORE UNDER REVIEW", "saveFailed": "COULD NOT SAVE, TRY AGAIN", "tooLate": "TOO LATE TO RECORD", "boardNote": "TODAY'S BOARD", "practiceNote": "PRACTICE SHIFT"},
+    "results": {"complete": "SHIFT COMPLETE", "failed": "SHIFT INCOMPLETE", "death": "THE DEAD GOT YOU", "wards": "EVERY PILLAR FELL", "saving": "SAVING...", "rank": "RANK {n} OF {of}", "best": "PERSONAL BEST", "newBest": "NEW PERSONAL BEST", "recorded": "SCORE RECORDED", "held": "SCORE UNDER REVIEW", "saveFailed": "COULD NOT SAVE, TRY AGAIN", "tooLate": "TOO LATE TO RECORD", "boardNote": "TODAY'S BOARD", "share": "SHARE", "sharing": "POSTING...", "shared": "SHARED", "shareFailed": "TRY AGAIN", "practiceNote": "PRACTICE SHIFT"},
     "metric": {"score": "SCORE", "bestChain": "BEST CHAIN", "kills": "KILLS", "hp": "HEARTS", "unusedDashes": "DASHES LEFT", "wardMilli": "PILLAR HP", "weighted": "WEIGHTED", "banked": "BANKED"},
     "challenges": {
       "chain_reaction": {"name": "CHAIN REACTION", "objective": "Banish ghosts back to back. Every kill raises your chain, and each banish scores 100 x chain.", "rule": "The chain breaks after 3 s without a kill."},
