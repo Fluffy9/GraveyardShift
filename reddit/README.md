@@ -10,31 +10,39 @@ Every day at 00:00 UTC this subreddit gets a new Overtime post with one challeng
 
 Each challenge is three rounds of 60 seconds, and the ghosts run faster every round. Everyone plays the same challenge on the same seed, so the board is a fair fight. Your best run of the day goes on the board, and the challenge in the post title and the pinned comment tells you what to aim for. Practice runs are unranked, and yesterday's challenges stay open for practice only.
 
-![The Old Churchyard](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/5a38d68298a59b08f71c7e2f059b3fcf455a2536/docs/readme/cards/court-old_churchyard.gif)
-
 **Chain Reaction** is the opener. Banish ghosts back to back. Every kill raises your chain, and each banish scores 100 x chain. The chain breaks after 3 s without a kill.
+
+![Chain Reaction](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/e545b291a932233533c4550aedf9bff9fece706b/promo/overtime/ot_chain_reaction.gif)
 
 **Outrun the Dead** has every ghost running exactly as fast as you walk. Walking will not lose them, so cross, dash and use the portals.
 
+![Outrun the Dead](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/e545b291a932233533c4550aedf9bff9fece706b/promo/overtime/ot_outrun_the_dead.gif)
+
 **Ghost Hunt** is a hunt for ghosts that shoot back. Kills come first. Walls are cover.
+
+![Ghost Hunt](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/e545b291a932233533c4550aedf9bff9fece706b/promo/overtime/ot_ghost_hunt.gif)
 
 **Tools of the Trade** asks you to keep four pillars standing through three rounds. Each round you get 2 lanterns, a spellbook and a bellstone. Nothing is repaired.
 
-![The Last Ward](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/5a38d68298a59b08f71c7e2f059b3fcf455a2536/docs/readme/cards/court-last_ward.gif)
-
 **High Stakes** drops a soul on every kill. Bank them at the shrine in the middle. Big deposits pay more, and getting hit drops everything you carry.
+
+![High Stakes](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/e545b291a932233533c4550aedf9bff9fece706b/promo/overtime/ot_high_stakes.gif)
 
 **Running on Empty** gives you 8 dashes a round. A missed dash costs a charge too, and unused charges score.
 
 **Night Watch** has you hold four pillars against the dead with no tools. Remaining pillar health is your score.
 
-**Overcharged** is a fast, far dash against a huge crowd. Your dash recharges in 0.35 s and goes 45 percent further.
+![Night Watch](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/e545b291a932233533c4550aedf9bff9fece706b/promo/overtime/ot_night_watch.gif)
 
-![Hollow Grounds](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/5a38d68298a59b08f71c7e2f059b3fcf455a2536/docs/readme/cards/court-hollow_grounds.gif)
+**Overcharged** is a fast, far dash against a huge crowd. Your dash recharges in 0.35 s and goes 45 percent further.
 
 **Special Delivery** has you bank souls at the lit shrine, and it moves every 15 s. Only the lit shrine takes deposits.
 
+![Special Delivery](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/e545b291a932233533c4550aedf9bff9fece706b/promo/overtime/ot_special_delivery.gif)
+
 **One Foot in the Grave** gives you one heart and nothing heals. The first hit ends the shift.
+
+*The clips above are recorded from a bot playing at expert level.*
 
 ![Controls](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/5a38d68298a59b08f71c7e2f059b3fcf455a2536/docs/readme/cards/head-controls.png)
 
