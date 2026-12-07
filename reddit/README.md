@@ -12,43 +12,43 @@ Each challenge is three rounds of 60 seconds, and the ghosts run faster every ro
 
 **Chain Reaction** is the opener. Banish ghosts back to back. Every kill raises your chain, and each banish scores 100 x chain. The chain breaks after 3 s without a kill.
 
-![Chain Reaction](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/4cfb58d1e934f66673c0d260097da9b3a15c0265/promo/overtime/ot_chain_reaction.gif)
+![Chain Reaction](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/db9495780b733631b90c330685e27f3f2c574a91/promo/overtime-reddit/ot_chain_reaction.gif)
 
 **Outrun the Dead** has every ghost running exactly as fast as you walk. Walking will not lose them, so cross, dash and use the portals.
 
-![Outrun the Dead](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/4cfb58d1e934f66673c0d260097da9b3a15c0265/promo/overtime/ot_outrun_the_dead.gif)
+![Outrun the Dead](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/db9495780b733631b90c330685e27f3f2c574a91/promo/overtime-reddit/ot_outrun_the_dead.gif)
 
 **Ghost Hunt** is a hunt for ghosts that shoot back. Kills come first. Walls are cover.
 
-![Ghost Hunt](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/4cfb58d1e934f66673c0d260097da9b3a15c0265/promo/overtime/ot_ghost_hunt.gif)
+![Ghost Hunt](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/db9495780b733631b90c330685e27f3f2c574a91/promo/overtime-reddit/ot_ghost_hunt.gif)
 
 **Tools of the Trade** asks you to keep four pillars standing through three rounds. Each round you get 2 lanterns, a spellbook and a bellstone. Nothing is repaired.
 
-![Tools of the Trade](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/4cfb58d1e934f66673c0d260097da9b3a15c0265/promo/overtime/ot_tools_of_the_trade.gif)
+![Tools of the Trade](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/db9495780b733631b90c330685e27f3f2c574a91/promo/overtime-reddit/ot_tools_of_the_trade.gif)
 
 **High Stakes** drops a soul on every kill. Bank them at the shrine in the middle. Big deposits pay more, and getting hit drops everything you carry.
 
-![High Stakes](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/4cfb58d1e934f66673c0d260097da9b3a15c0265/promo/overtime/ot_high_stakes.gif)
+![High Stakes](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/db9495780b733631b90c330685e27f3f2c574a91/promo/overtime-reddit/ot_high_stakes.gif)
 
 **Running on Empty** gives you 8 dashes a round. A missed dash costs a charge too, and unused charges score.
 
-![Running on Empty](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/4cfb58d1e934f66673c0d260097da9b3a15c0265/promo/overtime/ot_running_on_empty.gif)
+![Running on Empty](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/db9495780b733631b90c330685e27f3f2c574a91/promo/overtime-reddit/ot_running_on_empty.gif)
 
 **Night Watch** has you hold four pillars against the dead with no tools. Remaining pillar health is your score.
 
-![Night Watch](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/4cfb58d1e934f66673c0d260097da9b3a15c0265/promo/overtime/ot_night_watch.gif)
+![Night Watch](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/db9495780b733631b90c330685e27f3f2c574a91/promo/overtime-reddit/ot_night_watch.gif)
 
 **Overcharged** is a fast, far dash against a huge crowd. Your dash recharges in 0.35 s and goes 45 percent further.
 
-![Overcharged](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/4cfb58d1e934f66673c0d260097da9b3a15c0265/promo/overtime/ot_overcharged.gif)
+![Overcharged](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/db9495780b733631b90c330685e27f3f2c574a91/promo/overtime-reddit/ot_overcharged.gif)
 
 **Special Delivery** has you bank souls at the lit shrine, and it moves every 15 s. Only the lit shrine takes deposits.
 
-![Special Delivery](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/4cfb58d1e934f66673c0d260097da9b3a15c0265/promo/overtime/ot_special_delivery.gif)
+![Special Delivery](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/db9495780b733631b90c330685e27f3f2c574a91/promo/overtime-reddit/ot_special_delivery.gif)
 
 **One Foot in the Grave** gives you one heart and nothing heals. The first hit ends the shift.
 
-![One Foot in the Grave](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/4cfb58d1e934f66673c0d260097da9b3a15c0265/promo/overtime/ot_one_foot_in_the_grave.gif)
+![One Foot in the Grave](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/db9495780b733631b90c330685e27f3f2c574a91/promo/overtime-reddit/ot_one_foot_in_the_grave.gif)
 
 *The clips above are recorded from a bot playing at expert level.*
 
