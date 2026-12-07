@@ -63,10 +63,6 @@
           "action": "Pause / resume"
         },
         {
-          "keys": "<kbd>R</kbd>",
-          "action": "Restart shift"
-        },
-        {
           "keys": "<kbd>M</kbd>",
           "action": "Mute / unmute"
         }

@@ -90,7 +90,6 @@ Chain banishes to boost your score.
 | `I` / `TAB` | Open the bag (Night Shift) |
 | `1`-`5` | Use a bag item |
 | `P` / `ESC` | Pause / resume |
-| `R` | Restart shift |
 | `M` | Mute / unmute |
 
 ### Touch

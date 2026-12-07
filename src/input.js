@@ -30,7 +30,6 @@ window.addEventListener('keydown', e => {
   if (S.state === 'relic') { relicKey(e.code); return; }
   if (S.state === 'playing') {
     if (e.code === 'Space') cross();
-    if (e.code === 'KeyR') restartRun();
     if (e.code === 'KeyP' || e.code === 'Escape') pause();
     if (e.code === 'KeyI' || e.code === 'Tab') openBag();
     const dg = /^Digit([1-5])$/.exec(e.code); if (dg) useItem(ITEM_ORDER[+dg[1] - 1]);
@@ -38,7 +37,6 @@ window.addEventListener('keydown', e => {
   } else if (S.state === 'paused') {
     if (pauseKey(e.code)) return;                              // items: 1-5 anywhere, arrows + Enter on the BAG tab
     if (e.code === 'KeyP' || e.code === 'Escape' || e.code === 'Enter') resume();
-    if (e.code === 'KeyR') restartRun();
   } else if (S.state === 'select') selectKey(e.code);
   else if (S.state === 'brief') briefKey(e.code);
   else if (S.state === 'title') { if (e.code === 'Enter' || e.code === 'Space') openModeSelect(); }

@@ -38,11 +38,11 @@ test('E2E-02 boot shows the title; Enter picks a shift and starts; Space crosses
   expect((await snap(page)).realm).toBe(1);
   await expect(page.locator('#realm span')).toHaveClass(/spr-tag_spirit/);
 
-  // dirty the run, then restart with R
+  // dirty the run, then restart from the pause menu
   await setState(page, { score: 700, combo: 3, hp: 1 });
   await step(page, 1 / 60);
   await expect(page.locator('#score')).toHaveText('000700');
-  await page.keyboard.press('KeyR');
+  await page.keyboard.press('KeyP'); await page.locator('[data-action="restart"]').click();
   await quiet(page);
   await step(page, 1 / 60);
   const s = await snap(page);
@@ -107,11 +107,13 @@ test('RESET-01 restart after death resets state, HP, realm, score, combo and ene
   await expect(page.locator('#overlay')).not.toHaveClass(/show/);
 });
 
-test('RESET-01b R mid-run restarts too', async ({ page }) => {
+test('RESET-01b the pause menu restarts mid-run, and R alone does nothing', async ({ page }) => {
   await startRun(page);
   await setState(page, { score: 900, combo: 4, hp: 2, realm: 1 });
   await addEnemy(page, 3, 3, 0);
-  await page.keyboard.press('KeyR');
+  await page.keyboard.press('KeyR');                                   // too easy to hit by accident: no longer restarts
+  expect(await snap(page)).toMatchObject({ state: 'playing', score: 900, combo: 4, hp: 2 });
+  await page.keyboard.press('KeyP'); await page.locator('[data-action="restart"]').click();
   expect(await snap(page)).toMatchObject({ state: 'playing', realm: 0, hp: K.START_HP, score: 0, combo: 0 });
   await step(page, 1 / 60);
   expect((await snap(page)).enemies.length).toBeGreaterThan(0);

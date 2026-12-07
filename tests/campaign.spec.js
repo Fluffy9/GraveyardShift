@@ -192,7 +192,7 @@ test('Night Shift R / pause restart replay the current court, not the whole nigh
   });
   expect(before.id).toBe('forgotten_gardens');
 
-  await page.keyboard.press('KeyR');
+  await page.keyboard.press('KeyP'); await page.locator('[data-action="restart"]').click();
   const afterR = await page.evaluate(() => {
     const G = window.__GS, e = G.campaign.entry;
     return { state: G.S.state, index: G.campaign.index, id: G.campaign.level.id, hp: G.S.hp, score: G.S.score, relics: [...G.campaign.relics], entryHp: e.hp, entryScore: e.score };
