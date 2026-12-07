@@ -9,7 +9,7 @@ import { devvitPlatform } from './platform.js';
 import { makeVerifier } from '../core/verify.js';
 
 const MAX_BODY = 600 * 1024;                                              // input logs are bounded (20000 entries) well under this
-const send = (res, code, body) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
+const send = (res, code, body) => { const out = Buffer.from(JSON.stringify(body === undefined ? {} : body)); res.writeHead(code, { 'content-type': 'application/json', 'content-length': out.length }); res.end(out); };   // Devvit requires an explicit Content-Length
 const readJson = req => new Promise((ok, no) => { let n = 0; const parts = []; req.on('data', c => { n += c.length; if (n > MAX_BODY) { no(new AppError('INVALID_INPUT', 'Request too large')); req.destroy(); } else parts.push(c); }); req.on('end', () => { try { ok(parts.length ? JSON.parse(Buffer.concat(parts).toString('utf8')) : {}); } catch (e) { no(new AppError('INVALID_INPUT', 'Bad JSON')); } }); });
 
 function env() {
@@ -32,6 +32,8 @@ const routes = {
   'POST /api/admin/invalidate': (e, s, c, b) => s.admin.invalidate(c, b),
   'POST /api/admin/restore': (e, s, c, b) => s.admin.restore(c, b),
   'POST /internal/scheduler/daily': async e => ({ status: 'ok', result: await ensureToday(e) }),          // scheduler task endpoint (devvit.json)
+  'POST /internal/triggers/app-install': async e => ({ status: 'ok', result: await ensureToday(e) }),   // devvit.json triggers: post today's challenge right after install
+  'POST /internal/triggers/app-upgrade': async e => ({ status: 'ok', result: await ensureToday(e) }),   // and after every upload or playtest version
   'POST /internal/menu/ensure-today': async e => ({ showToast: 'Daily post checked', result: await ensureToday(e) }),   // moderator menu item: manual recovery
 };
 
