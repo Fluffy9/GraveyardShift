@@ -385,7 +385,12 @@
   .ot-note { margin: 0; text-align: center; }
   .ot-rounds { display: flex; flex-direction: column; align-items: center; gap: calc(var(--hs)*2px); }
   .ot-rows { display: flex; flex-direction: column; gap: calc(var(--hs)*2px); width: 100%; }
-  .ot-row { display: grid; grid-template-columns: calc(var(--hs)*12px) 1fr auto auto; align-items: center; gap: calc(var(--hs)*4px); height: calc(var(--hs)*16px); }
+  .ot-row { display: grid; grid-template-columns: calc(var(--hs)*14px) minmax(0,1fr) auto auto; align-items: center; gap: calc(var(--hs)*4px); height: calc(var(--hs)*20px); padding-top: 0; padding-bottom: 0; flex: none; }
+  .ot-row .res-label { overflow: hidden; text-overflow: ellipsis; min-width: 0; line-height: 1; }
+  .ot-row .res-value { font-size: calc(var(--f)*1.5); line-height: 1; justify-self: end; }
+  .ot-row b { line-height: 1; justify-self: end; color: var(--ink); }
+  .ot-row .tiny { line-height: 1; min-width: calc(var(--hs)*26px); text-align: right; }
+  .ot-board .ot-rows { max-height: calc(var(--hs)*132px); overflow-y: auto; padding-right: calc(var(--hs)*2px); box-sizing: border-box; }
   .ot-brief.compact .ot-rule, .ot-results.compact .ot-rounds { display: none; }
   .res-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--hs)*6px); margin-top: calc(var(--hs)*2px); }
   body.vert .res-stats { grid-template-columns: 1fr; }

@@ -107,12 +107,12 @@ hooks.toast = (kind, n) => {
 // ---------------------------------------------------------------- board
 export async function openBoard() {
   mode = 'board';
-  const def = defFor(idx, false), B = C().board, page = await service.getLeaderboard(def, 0, 8);
+  const def = defFor(idx, false), B = C().board, page = await service.getLeaderboard(def, 0, 25);
   const rows = page.rows.map(r => `<div class="kit-tile ot-row"><b>${r.rank}</b><span class="res-label">${r.userName || B.you}</span><span class="res-value">${primaryText(def.scorePolicy, r.result)}</span><span class="tiny">${r.result.done ? B.completed : B.failed}</span></div>`).join('');
   setOverlay(`
     <div class="kit-panel res-panel compact ot-board" role="dialog" aria-label="${B.title}">
       <div class="kit-head"><span class="kit-divider"></span><h2>${B.title}</h2><span class="kit-divider"></span></div>
-      <p class="tiny ot-note">${names(def.id).name} | ${C().results.boardNote}</p>
+      <p class="tiny ot-note">${names(def.id).name}</p>
       <div class="ot-rows">${rows || `<p class="res-flavor">${B.empty}</p>`}</div>
       <div class="res-actions"><button type="button" class="kit-btn" data-ot="close"><span class="kb"><span class="spr-key_esc"></span></span>${C().back}</button></div>
     </div>`, { interactive: true, cls: 'results' });
