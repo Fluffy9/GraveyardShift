@@ -20,6 +20,7 @@
   body { display: grid; place-items: center; font-family: 'GSPixel', monospace; text-transform: uppercase; color: var(--ink); font-size: var(--f); line-height: calc(var(--f) * 2); letter-spacing: 0; -webkit-font-smoothing: none; font-smooth: never; text-rendering: optimizeSpeed; font-synthesis: none; }
   #wrap { position: relative; }
   canvas#game { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+  body.mouseaim canvas#game { cursor: crosshair; }
   .hud { position: absolute; inset: 0; pointer-events: none; text-shadow: var(--hs) var(--hs) 0 #120e1a; }
   .ingame { transition: opacity .3s steps(3); }
   body.menu .hud .ingame { opacity: 0; }
@@ -62,8 +63,9 @@
     display: flex; flex-direction: column; gap: calc(var(--hs)*5px); padding: calc(var(--hs)*2px) calc(var(--hs)*4px) calc(var(--hs)*3px); text-align: left;
     scrollbar-color: #7e4580 #170d22; scrollbar-width: thin; }
   #overlay .menu-head h2 { color: var(--amber); }
-  .menu-tabs { display: flex; gap: calc(var(--hs)*2px); flex: none; }
-  .menu-tab { flex: 1 1 0; min-width: 0; justify-content: center; padding: 0 var(--hs); cursor: pointer; background: none; margin: 0; -webkit-tap-highlight-color: transparent; }
+  /* Tabs size to their label and wrap onto a second row when they don't fit: fixed equal columns clipped HOW TO PLAY into its neighbours. */
+  .menu-tabs { display: flex; flex-wrap: wrap; gap: calc(var(--hs)*2px); flex: none; }
+  .menu-tab { flex: 1 1 calc(33.333% - var(--hs)*2px); min-width: max-content; justify-content: center; padding: 0 var(--hs); cursor: pointer; background: none; margin: 0; -webkit-tap-highlight-color: transparent; }
   .menu-tab:hover, .menu-tab:focus-visible { color: var(--ink); outline: none; }
   .menu-pane { flex: none; }
   .menu-lead { margin: 0 0 calc(var(--hs)*4px); color: #d9c2e6; line-height: calc(var(--hs)*10px); text-align: center; }
@@ -79,7 +81,8 @@
   .menu-slides { display: grid; gap: calc(var(--hs)*4px); }
   #overlay .menu-clip.kit-tile { margin: 0; display: block; padding: 0; white-space: normal; min-width: 0; }
   .menu-clip-media { position: relative; width: 100%; background: #0e0816; }
-  .menu-clip img { display: block; width: 100%; height: auto; image-rendering: pixelated; background: #0e0816; }
+  /* Cap the clip so the caption and Previous/Next stay on screen instead of below the panel's fold. */
+  .menu-clip img { display: block; width: auto; max-width: 100%; height: auto; max-height: max(calc(var(--hs)*60px), calc(100dvh - var(--hs)*150px)); margin: 0 auto; image-rendering: pixelated; background: #0e0816; }
   .menu-clip img.is-loading { opacity: 0; }
   .menu-clip-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #c9a9d8; animation: blink 1.2s steps(1) infinite; }
   .menu-clip-loading[hidden] { display: none; }
@@ -98,10 +101,10 @@
   .menu-key { color: var(--amber); display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--hs); }
   .menu-act { color: #d9c2e6; }
   /* settings: pixel slider (track + violet fill + pip thumb) */
-  .menu-setting { margin-bottom: calc(var(--hs)*6px); }
-  .menu-setting label { display: block; margin-bottom: calc(var(--hs)*3px); color: #b49ab6; }
+  .menu-setting { margin-bottom: calc(var(--hs)*3px); }
+  .menu-setting label { display: block; margin-bottom: calc(var(--hs)*1px); color: #b49ab6; }
   .menu-slider { display: flex; align-items: center; gap: calc(var(--hs)*6px); }
-  .menu-slider input[type="range"] { --pct: 50%; flex: 1; -webkit-appearance: none; appearance: none; height: calc(var(--hs)*9px); margin: 0; background: none; cursor: pointer; }
+  .menu-slider input[type="range"] { --pct: 50%; flex: 1; -webkit-appearance: none; appearance: none; height: calc(var(--hs)*7px); margin: 0; background: none; cursor: pointer; }
   .menu-slider input[type="range"]::-webkit-slider-runnable-track { height: calc(var(--hs)*3px); background: linear-gradient(90deg, #b05cf0 var(--pct), #170d22 var(--pct)); box-shadow: 0 0 0 var(--hs) #7e4580; }
   .menu-slider input[type="range"]::-moz-range-track { height: calc(var(--hs)*3px); background: linear-gradient(90deg, #b05cf0 var(--pct), #170d22 var(--pct)); box-shadow: 0 0 0 var(--hs) #7e4580; }
   .menu-slider input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: calc(var(--hs)*9px); height: calc(var(--hs)*9px); margin-top: calc(var(--hs)*-3px); border: 0; background: var(--ui-pip_sel) 0 0 / 100% 100%; image-rendering: pixelated; }
@@ -109,6 +112,9 @@
   .menu-slider input[type="range"]:focus-visible { outline: var(--hs) dashed #b05cf0; outline-offset: calc(var(--hs)*2px); }
   .menu-vol { min-width: calc(var(--hs)*20px); text-align: right; color: var(--ink); }
   .menu-mute { margin: 0; color: #8e7898; }
+  .menu-toggle { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--hs)*6px); margin-bottom: calc(var(--hs)*2px); }
+  .menu-toggle label { margin: 0; }
+  .menu-toggle .kit-btn { min-width: calc(var(--hs)*44px); }
   /* credits */
   .menu-credit { margin: 0 0 calc(var(--hs)*6px); }
   .menu-credit h3 { margin: 0 0 var(--hs); font-size: var(--f); font-weight: normal; color: var(--amber); text-transform: uppercase; }
@@ -117,8 +123,6 @@
   .menu-panel a:hover, .menu-panel a:focus-visible { color: var(--ink); }
   /* narrow portrait: tabs wrap into two rows */
   @media (max-aspect-ratio: 3/4) {
-    .menu-tabs { flex-wrap: wrap; }
-    .menu-tab { flex: 1 1 calc(var(--hs)*56px); }
     .menu-actions { width: 100%; }
   }
   /* short landscape: keep the pause actions tight; how-to may scroll */
@@ -433,7 +437,10 @@
   body.touch .title-chips .tc { display: inline-flex; }
   #overlay.title .howto .sub { flex-basis: 100%; margin-top: calc(var(--hs)*1px); color: #b49ab6; line-height: calc(var(--hs)*10px); }
   .title-start { min-width: calc(var(--hs)*176px); margin-bottom: calc(var(--hs)*6px); }
-  .title-start-text { animation: blink 1.2s steps(1) infinite; }
+  /* A soft pulse, never fully off: the old hard blink left the button looking empty for half of every cycle. */
+  @keyframes start-pulse { 50% { opacity: .6; } }
+  .title-start-text { animation: start-pulse 1.6s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .title-start-text { animation: none; } }
   #overlay.title .tiny { margin: 0; line-height: calc(var(--hs)*10px); }
   body.vert #overlay.title .ms-corner { display: none; }
   @media (max-height: 420px) { #overlay.title .howto .sub, .title-rule { display: none; } #overlay.title .flavor { margin-bottom: calc(var(--hs)*4px); } }

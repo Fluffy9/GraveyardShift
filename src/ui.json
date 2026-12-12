@@ -157,7 +157,11 @@
     "settings": {
       "sfx": "Sound effects",
       "music": "Music",
-      "muteHint": "<kbd>M</kbd> toggles mute."
+      "muteHint": "<kbd>M</kbd> toggles mute.",
+      "mouseAim": "Mouse aim",
+      "mouseAimOn": "ON",
+      "mouseAimOff": "OFF",
+      "mouseAimHint": "Dash toward the cursor: <kbd>SPACE</kbd> or click."
     },
     "credits": {
       "lead": "Credits",

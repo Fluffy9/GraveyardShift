@@ -5,6 +5,7 @@ import { setOverlay } from './hud.js';
 import { Sfx } from './sfx.js';
 import { loot, ITEM_ORDER, useItem, bagCount, itemRange } from './loot.js';
 import { TUNING } from './tuning.js';
+import { mouseAimOn, setMouseAim } from './mouseaim.js';
 
 let tab = 'pause';
 let howtoSlide = 0;
@@ -156,6 +157,11 @@ function settingsPane() {
         <span class="menu-vol" data-vol-label="music">${volPct(v.music)}</span>
       </div>
     </div>
+    ${isTouchUI() ? '' : `<div class="menu-setting menu-toggle">
+      <label for="opt-mouseaim">${m.mouseAim}</label>
+      <button type="button" id="opt-mouseaim" class="kit-btn${mouseAimOn() ? ' on' : ''}" data-mouseaim role="switch" aria-checked="${mouseAimOn()}">${mouseAimOn() ? m.mouseAimOn : m.mouseAimOff}</button>
+    </div>
+    <p class="tiny menu-mute">${m.mouseAimHint}</p>`}
     <p class="tiny menu-mute">${m.muteHint}</p>`;
 }
 
@@ -230,6 +236,7 @@ function bind() {
       refresh();
       return;
     }
+    if (e.target.closest('[data-mouseaim]')) { setMouseAim(!mouseAimOn()); refresh(); return; }
     const use = e.target.closest('[data-use]');
     if (use) { placeFromPause(use.getAttribute('data-use')); return; }
     const action = e.target.closest('[data-action]');

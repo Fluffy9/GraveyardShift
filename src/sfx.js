@@ -147,7 +147,20 @@ function buildEls(id) {
   const els = {};
   for (const k of ['clean', 'spirit']) {
     const el = bareLoop(SCORES[id][k]);
-    el.addEventListener('error', () => { if (scoreId === id) { loopsFailed = true; if (musicOn && !musicTimer) musicTimer = setInterval(musicTick, 230); } else if (scoreSaved[id]) scoreSaved[id].failed = true; });
+    el.addEventListener('error', () => {
+      // A dropped connection mid-stream is an 'error' too. Reload the file a few times before giving the score up for the synth fallback.
+      if ((el._retries = (el._retries || 0) + 1) <= 3) {
+        setTimeout(() => {
+          try {
+            const partner = els[k === 'clean' ? 'spirit' : 'clean'];
+            el.load();
+            el.addEventListener('canplay', () => { try { if (partner && !partner.paused) el.currentTime = partner.currentTime; } catch (e) {} if (musicOn && scoreId === id) el.play().catch(() => {}); }, { once: true });
+          } catch (e) {}
+        }, 400 * el._retries);
+        return;
+      }
+      if (scoreId === id) { loopsFailed = true; if (musicOn && !musicTimer) musicTimer = setInterval(musicTick, 230); } else if (scoreSaved[id]) scoreSaved[id].failed = true;
+    });
     els[k] = el;
   }
   return els;
@@ -226,13 +239,34 @@ function fadeLoops(realm, delay = 0) {
   const from = realm ? loops.clean : loops.spirit, to = realm ? loops.spirit : loops.clean;
   // keep the incoming loop on the same bar as the outgoing one
   try { if (Math.abs(to.el.currentTime - from.el.currentTime) > MAX_DRIFT) to.el.currentTime = from.el.currentTime; } catch (e) {}
-  const t = ctx.currentTime + delay;
-  for (const [x, curve] of [[from, FADE_OUT], [to, FADE_IN]]) {
-    const gp = x.g.gain;
-    if (gp.cancelAndHoldAtTime) gp.cancelAndHoldAtTime(ctx.currentTime); else gp.cancelScheduledValues(ctx.currentTime);
-    gp.setValueCurveAtTime(curve, t, XFADE);
-  }
+  // Not at `now`: the hold event cancelAndHoldAtTime leaves there would overlap the new curve, and a second dash in the same audio
+  // instant used to throw out of cross() (and so out of the game loop). Audio must never be able to break a dash, so it is also guarded.
+  const t = ctx.currentTime + Math.max(delay, 0.01);
+  try {
+    for (const [x, curve] of [[from, FADE_OUT], [to, FADE_IN]]) {
+      const gp = x.g.gain;
+      if (gp.cancelAndHoldAtTime) gp.cancelAndHoldAtTime(ctx.currentTime); else gp.cancelScheduledValues(ctx.currentTime);
+      gp.setValueCurveAtTime(curve, t, XFADE);
+    }
+  } catch (e) {}
 }
+// Safety net for the score cutting out mid-run. The browser can pause a loop element behind our back (media keys, a call, a refused play(),
+// a throttled tab) or suspend the AudioContext, and nothing here would ever start it again. Once a second, put back whatever should be playing.
+function revive() {
+  if (!ctx || document.hidden) return;
+  if (ctx.state !== 'running') { ctx.resume().catch(() => {}); return; }
+  if (muted || !musicOn) return;
+  const kick = el => { if (el && (el.paused || el.ended)) el.play().catch(() => {}); };
+  if (loopsUsable()) {
+    for (const k of ['clean', 'spirit']) {
+      const el = loops[k].el, other = loops[k === 'clean' ? 'spirit' : 'clean'].el;
+      if (el.paused || el.ended) { try { if (!other.paused) el.currentTime = other.currentTime; } catch (e) {} kick(el); }
+    }
+  }
+  if (bossOn) kick(trk.boss && trk.boss.el);
+  if (sceneOn) kick(trk.scene && trk.scene.el);
+}
+setInterval(revive, 1000);
 const SCALE = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22];
 const note = (root, i) => root * Math.pow(2, SCALE[i % SCALE.length] / 12 + Math.floor(i / SCALE.length));
 let step = 0;

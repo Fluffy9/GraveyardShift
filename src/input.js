@@ -15,6 +15,7 @@ import { resultsKey } from './results.js';
 import { openBag, bagKey } from './inventory.js';
 import { pauseKey } from './menu.js';
 import { useItem, ITEM_ORDER } from './loot.js';
+import { setMouse, clearMouse, mouseAimOn } from './mouseaim.js';
 
 window.addEventListener('keydown', e => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
@@ -152,3 +153,12 @@ function onPauseButton(e) {
 // touchend fires reliably on mobile; click alone is easy to lose to drag/gesture handlers
 hud.pause.addEventListener('click', onPauseButton);
 hud.pause.addEventListener('touchend', onPauseButton, { passive: false });
+// mouse aim (opt-in, src/mouseaim.js): track the pointer; left click dashes toward it
+window.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') setMouse(e.clientX, e.clientY); });
+document.addEventListener('mouseleave', clearMouse);
+canvas.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse' || e.button !== 0 || !mouseAimOn() || S.state !== 'playing') return;
+  setMouse(e.clientX, e.clientY);
+  Sfx.unlock();
+  cross();
+});

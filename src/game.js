@@ -9,6 +9,7 @@ import { clock } from './sim/clock.js';
 import { director, resetDirector, updateDirector, inIntermission } from './director.js';
 import { bossIntangible, gearHooks, popDecoy, beginCampaign, endCampaign, onRoundsCleared, tick as tickCampaign, onBanish, onDamaged, bossHit, driveWard, motion, hasObstacles, retryLevel, campaign, cdMul, distMul, speedBonus } from './campaign.js';
 import { planDash, travel, unstick, shotBlocked, segBlocked, pointAlong } from './stage.js';
+import { aimFacing, aimActive } from './mouseaim.js';
 import { loadBest, saveBest } from './progress.js';
 import { showResults } from './results.js';
 import { openModeSelect } from './modeselect.js';
@@ -147,6 +148,7 @@ export function cross() {
   if (S.dashCd > 0 || S.dashRemaining > 0) return;
   if (!dashAllowed()) return;                     // Running on Empty: no charge left, the dash is rejected and costs nothing
   if (S.touchCross || S.botAim) aimAssist();
+  else aimFacing();                               // mouse aim (opt-in): dash toward the cursor
   const fromRealm = S.realm;
   const destRealm = 1 - fromRealm;
   if (hasObstacles()) {
@@ -293,6 +295,7 @@ export function update(dt) {
       if (fx() < dt * 10) emit(S.pos.x, 0.05, S.pos.y, { n: 1, color: 0x6a5a6e, speed: 0.4, up: 0.6, life: 0.4, grav: -3 });
     } else S.moving = Math.max(0, S.moving - dt * 8);
   }
+  if (S.dashRemaining <= 0 && aimActive()) aimFacing();     // mouse aim: the player faces (and the dash preview points at) the cursor
   if (!motion()) {
     S.pos.x = THREE.MathUtils.clamp(S.pos.x, -T.arena.x + T.arena.playerPad, T.arena.x - T.arena.playerPad);
     S.pos.y = THREE.MathUtils.clamp(S.pos.y, -T.arena.z + T.arena.playerPad, T.arena.z - T.arena.playerPad);
