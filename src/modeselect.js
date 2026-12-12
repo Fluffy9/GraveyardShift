@@ -32,7 +32,7 @@ const TITLE_HTML = () => {
     <div class="kit-head title-rule"><span class="kit-divider"></span><span class="ui-pip"></span><span class="kit-divider"></span></div>
     <p class="flavor">${t.flavor}</p>
     <div class="howto title-chips">
-      <span class="kit-tile kb">${t.moveKb}</span><span class="kit-tile kb">${t.crossKb}</span>
+      <span class="kit-tile kb">${t.moveKb}</span><span class="kit-tile kb">${t.crossKb}</span><span class="kit-tile kb">${t.mouseKb}</span>
       <span class="kit-tile tc">${t.moveTc}</span><span class="kit-tile tc">${t.crossTc}</span>
       <div class="sub">${t.howto}<span class="tc"><br>${t.howtoTouch}</span>${t.howtoEnd ? `<br>${t.howtoEnd}` : ''}</div>
     </div>

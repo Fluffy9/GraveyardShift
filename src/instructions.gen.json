@@ -51,6 +51,10 @@
           "action": "Cross worlds + dash"
         },
         {
+          "keys": "<kbd>CLICK</kbd>",
+          "action": "Dash toward the cursor (turn on Mouse aim in the pause menu's Settings; SPACE then dashes at the cursor too)"
+        },
+        {
           "keys": "<kbd>I</kbd> / <kbd>TAB</kbd>",
           "action": "Open the bag (Night Shift)"
         },

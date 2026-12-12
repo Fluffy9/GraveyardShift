@@ -55,7 +55,7 @@ Each challenge is three rounds of 60 seconds, and the ghosts run faster every ro
 ![Controls](https://raw.githubusercontent.com/Fluffy9/GraveyardShift/5a38d68298a59b08f71c7e2f059b3fcf455a2536/docs/readme/cards/head-controls.png)
 
 - **Move:** `WASD` or the arrow keys.
-- **Dash into the other world:** `SPACE`. On a phone, double tap a dim ghost to dash at it.
+- **Dash into the other world:** `SPACE`. Optional mouse aim (pause menu, Settings): dash toward the cursor with `SPACE` or a click. On a phone, double tap a dim ghost to dash at it.
 - **Items:** keys 1 to 5 use what is in your bag.
 - **Menu:** `ENTER` plays, `P` practices, `B` opens the board, `ESC` goes back.
 

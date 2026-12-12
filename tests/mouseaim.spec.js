@@ -56,3 +56,13 @@ test('MOUSE-03 the Settings tab toggles it and the choice is remembered', async 
   await expect(panel.locator('[data-mouseaim]')).toHaveText(copy.menu.settings.mouseAimOff);
   expect(await page.evaluate(() => localStorage.getItem('gs.mouseaim'))).toBe('0');
 });
+
+test('MOUSE-DOC title screen and How To Play mention mouse aim (desktop only on the title)', async ({ page }) => {
+  await boot(page);
+  const chip = page.locator('.title-chips .kit-tile.kb', { hasText: 'CLICK' });
+  await expect(chip).toBeVisible();
+  await page.evaluate(() => document.body.classList.add('touch'));
+  await expect(chip).toBeHidden();
+  const fs = require('fs');
+  expect(fs.readFileSync(require('path').join(__dirname, '..', 'src/instructions.gen.json'), 'utf8')).toMatch(/Mouse aim/i);
+});

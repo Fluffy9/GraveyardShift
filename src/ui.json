@@ -123,6 +123,7 @@
   "titleScreen": {
     "moveKb": "<kbd>WASD</kbd> / <kbd>ARROWS</kbd> move",
     "crossKb": "<kbd>SPACE</kbd> dash into the other realm",
+    "mouseKb": "<kbd>CLICK</kbd> dash at the cursor (Mouse aim, in Settings)",
     "moveTc": "<kbd>DRAG</kbd> anywhere to move",
     "crossTc": "<kbd>DOUBLE TAP</kbd> to dash into the other realm",
     "startKb": "PRESS <kbd>ENTER</kbd>",

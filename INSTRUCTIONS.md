@@ -87,6 +87,7 @@ Chain banishes to boost your score.
 | --- | --- |
 | `WASD` / `ARROWS` | Move |
 | `SPACE` | Cross worlds + dash |
+| `CLICK` | Dash toward the cursor (turn on Mouse aim in the pause menu's Settings; SPACE then dashes at the cursor too) |
 | `I` / `TAB` | Open the bag (Night Shift) |
 | `1`-`5` | Use a bag item |
 | `P` / `ESC` | Pause / resume |
